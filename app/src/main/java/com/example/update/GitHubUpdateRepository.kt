@@ -1,5 +1,6 @@
 package com.example.update
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -77,6 +78,7 @@ sealed interface AppUpdateUiState {
         val info: AppUpdateInfo,
         val apkFilePath: String,
         val needsInstallPermission: Boolean,
+        val installerLaunched: Boolean = false,
     ) : AppUpdateUiState
     data class SignatureMismatch(
         val info: AppUpdateInfo,
@@ -295,56 +297,35 @@ class GitHubUpdateRepository(private val context: Context) {
     @Suppress("DEPRECATION")
     fun hasMatchingSigningCertificate(apkFilePath: String): Boolean {
         return runCatching {
-            val installedCerts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val info = context.packageManager.getPackageInfo(
-                    context.packageName,
-                    PackageManager.GET_SIGNING_CERTIFICATES,
+            val installedCerts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val flags = PackageManager.PackageInfoFlags.of(
+                    (PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES).toLong()
                 )
-                extractSigningBytes(info)
+                extractSigningBytes(context.packageManager.getPackageInfo(context.packageName, flags))
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                extractSigningBytes(context.packageManager.getPackageInfo(context.packageName, flags))
             } else {
-                val info = context.packageManager.getPackageInfo(
-                    context.packageName,
-                    PackageManager.GET_SIGNATURES,
-                )
-                extractSigningBytes(info)
+                extractSigningBytes(context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES))
             }
-            val archiveCerts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val info = context.packageManager.getPackageArchiveInfo(
-                    apkFilePath,
-                    PackageManager.GET_SIGNING_CERTIFICATES,
+            val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val flags = PackageManager.PackageInfoFlags.of(
+                    (PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES).toLong()
                 )
-                info?.let { extractSigningBytes(it) }.orEmpty()
+                context.packageManager.getPackageArchiveInfo(apkFilePath, flags)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                context.packageManager.getPackageArchiveInfo(apkFilePath, flags)
             } else {
-                val info = context.packageManager.getPackageArchiveInfo(
-                    apkFilePath,
-                    PackageManager.GET_SIGNATURES,
-                )
-                info?.let { extractSigningBytes(it) }.orEmpty()
+                context.packageManager.getPackageArchiveInfo(apkFilePath, PackageManager.GET_SIGNATURES)
             }
+            val archiveCerts = archiveInfo?.let { extractSigningBytes(it) }.orEmpty()
             if (installedCerts.isEmpty() || archiveCerts.isEmpty()) {
                 true
             } else {
                 installedCerts.any { installed -> archiveCerts.any { archive -> installed.contentEquals(archive) } }
             }
         }.getOrDefault(true)
-    }
-
-    @Suppress("DEPRECATION")
-    private fun extractSigningBytes(pkgInfo: android.content.pm.PackageInfo): List<ByteArray> {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = pkgInfo.signingInfo
-            if (signingInfo != null) {
-                val signers = if (signingInfo.hasMultipleSigners()) {
-                    signingInfo.apkContentsSigners
-                } else {
-                    signingInfo.signingCertificateHistory
-                }
-                if (!signers.isNullOrEmpty()) {
-                    return signers.map { it.toByteArray() }
-                }
-            }
-        }
-        return pkgInfo.signatures?.map { it.toByteArray() }.orEmpty()
     }
 
     fun createUninstallSelfIntent(): Intent {
@@ -367,8 +348,10 @@ class GitHubUpdateRepository(private val context: Context) {
             )
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(contentUri, "application/vnd.android.package-archive")
+                clipData = ClipData.newRawUri("apk", contentUri)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
             }
             context.startActivity(intent)
             true
@@ -376,6 +359,34 @@ class GitHubUpdateRepository(private val context: Context) {
     }
 
     companion object {
+        @Suppress("DEPRECATION")
+        internal fun extractSigningBytes(pkgInfo: android.content.pm.PackageInfo): List<ByteArray> {
+            val results = mutableListOf<ByteArray>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signingInfo = pkgInfo.signingInfo
+                if (signingInfo != null) {
+                    signingInfo.apkContentsSigners?.forEach { sig ->
+                        val bytes = sig.toByteArray()
+                        if (results.none { it.contentEquals(bytes) }) {
+                            results += bytes
+                        }
+                    }
+                    signingInfo.signingCertificateHistory?.forEach { sig ->
+                        val bytes = sig.toByteArray()
+                        if (results.none { it.contentEquals(bytes) }) {
+                            results += bytes
+                        }
+                    }
+                }
+            }
+            pkgInfo.signatures?.forEach { sig ->
+                val bytes = sig.toByteArray()
+                if (results.none { it.contentEquals(bytes) }) {
+                    results += bytes
+                }
+            }
+            return results
+        }
         fun validateArchiveMetadata(
             archivePackageName: String?,
             expectedPackageName: String,
@@ -474,6 +485,17 @@ class GitHubUpdateRepository(private val context: Context) {
                 if (r != c) return r > c
             }
             return false
+        }
+
+        fun isVersionIgnored(remoteTag: String, ignoredTag: String): Boolean {
+            val cleanRemote = remoteTag.trim()
+            val cleanIgnored = ignoredTag.trim()
+            if (cleanRemote.isEmpty() || cleanIgnored.isEmpty()) return false
+            if (cleanRemote.equals(cleanIgnored, ignoreCase = true)) return true
+            val remoteParts = parseVersionParts(cleanRemote)
+            val ignoredParts = parseVersionParts(cleanIgnored)
+            if (remoteParts.isEmpty() || ignoredParts.isEmpty()) return false
+            return !isNewerVersion(cleanRemote, cleanIgnored)
         }
 
         fun selectBestApkAsset(assets: List<GitHubReleaseAsset>): GitHubReleaseAsset? {

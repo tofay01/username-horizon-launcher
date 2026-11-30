@@ -1159,7 +1159,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         safeLaunch {
             when (val res = updateRepo.checkLatestRelease(repoSlug, com.example.BuildConfig.VERSION_NAME)) {
                 is UpdateCheckResult.UpdateAvailable -> {
-                    if (!silent || res.info.versionTag != dismissedUpdateTagInSession) {
+                    val skippedInSession = res.info.versionTag == dismissedUpdateTagInSession
+                    val ignoredPersisted = GitHubUpdateRepository.isVersionIgnored(res.info.versionTag, s.ignoredUpdateTag)
+                    if (!silent || (!skippedInSession && !ignoredPersisted)) {
                         updateStateFlow.value = AppUpdateUiState.Available(res.info)
                     }
                 }
@@ -1223,6 +1225,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                             )
                         } else {
                             runCatching { file.delete() }
+                            if (validation.failure == ApkValidationFailure.NOT_NEWER_THAN_INSTALLED ||
+                                validation.failure == ApkValidationFailure.RELEASE_ASSET_OUTDATED
+                            ) {
+                                dismissedUpdateTagInSession = info.versionTag
+                            }
                             updateStateFlow.value = AppUpdateUiState.Idle
                             val detail = when (validation.failure) {
                                 ApkValidationFailure.NOT_NEWER_THAN_INSTALLED,
@@ -1242,20 +1249,34 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                     is DownloadedApkValidation.Valid -> {
                         val canInstall = updateRepo.canInstallPackages()
+                        val launched = if (canInstall) {
+                            updateRepo.launchApkInstaller(file.absolutePath)
+                        } else {
+                            false
+                        }
                         updateStateFlow.value = AppUpdateUiState.ReadyToInstall(
                             info = info,
                             apkFilePath = file.absolutePath,
                             needsInstallPermission = !canInstall,
+                            installerLaunched = launched,
                         )
-                        if (canInstall) {
-                            updateRepo.launchApkInstaller(file.absolutePath)
-                        }
                     }
                 }
             }.onFailure { err ->
                 updateStateFlow.value = AppUpdateUiState.Available(info)
                 showStatus("${strings.updateErrorStatus} (${err.localizedMessage ?: "Download"})")
             }
+        }
+    }
+
+    fun onResumeCheckPendingInstaller() {
+        val current = updateStateFlow.value as? AppUpdateUiState.ReadyToInstall ?: return
+        if (current.needsInstallPermission) {
+            retryInstallDownloadedApk(onlyIfAwaitingPermission = true)
+        } else if (current.installerLaunched) {
+            // Returned from Android's PackageInstaller without replacing the app (cancelled or failed)
+            dismissedUpdateTagInSession = current.info.versionTag
+            updateStateFlow.value = AppUpdateUiState.Idle
         }
     }
 
@@ -1270,19 +1291,38 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             return
         }
         val canInstall = updateRepo.canInstallPackages()
-        updateStateFlow.value = current.copy(needsInstallPermission = !canInstall)
         if (canInstall) {
             val launched = updateRepo.launchApkInstaller(current.apkFilePath)
+            updateStateFlow.value = current.copy(
+                needsInstallPermission = false,
+                installerLaunched = launched,
+            )
             if (!launched) {
                 val strings = LauncherStrings.get(uiState.value.settings.language)
                 showStatus(strings.updateErrorStatus)
             }
+        } else {
+            updateStateFlow.value = current.copy(needsInstallPermission = true)
         }
     }
 
     fun getUnknownSourcesSettingsIntent(): Intent = updateRepo.createUnknownSourcesSettingsIntent()
 
     fun getUninstallSelfIntent(): Intent = updateRepo.createUninstallSelfIntent()
+
+    fun ignoreCurrentUpdateVersion() {
+        val currentTag = when (val s = updateStateFlow.value) {
+            is AppUpdateUiState.Available -> s.info.versionTag
+            is AppUpdateUiState.ReadyToInstall -> s.info.versionTag
+            is AppUpdateUiState.SignatureMismatch -> s.info.versionTag
+            else -> null
+        }
+        if (!currentTag.isNullOrBlank()) {
+            dismissedUpdateTagInSession = currentTag
+            updateSettings { it.copy(ignoredUpdateTag = currentTag) }
+        }
+        updateStateFlow.value = AppUpdateUiState.Idle
+    }
 
     fun dismissUpdateDialog() {
         val currentTag = when (val s = updateStateFlow.value) {

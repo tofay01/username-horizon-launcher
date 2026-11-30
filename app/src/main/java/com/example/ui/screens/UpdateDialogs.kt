@@ -62,6 +62,7 @@ fun GitHubUpdateDialogHost(
     onRetryInstall: () -> Unit,
     onRequestInstallPermission: () -> Unit,
     onUninstallOldVersion: () -> Unit = {},
+    onIgnoreVersion: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     when (updateState) {
@@ -347,19 +348,39 @@ fun GitHubUpdateDialogHost(
                     },
                     dismissButton = {
                         if (updateState !is AppUpdateUiState.Downloading) {
-                            TvFocusableSurface(
-                                onClick = onDismiss,
-                                accentColor = accent,
-                                shape = RoundedCornerShape(12.dp),
-                                baseColor = Color.White.copy(alpha = 0.08f),
-                                modifier = Modifier.testTag("github_update_later_btn"),
-                            ) {
-                                Text(
-                                    text = strings.updateLaterBtn,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MutedSlate,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (updateState is AppUpdateUiState.Available ||
+                                    updateState is AppUpdateUiState.SignatureMismatch
+                                ) {
+                                    TvFocusableSurface(
+                                        onClick = onIgnoreVersion,
+                                        accentColor = accent,
+                                        shape = RoundedCornerShape(12.dp),
+                                        baseColor = Color.White.copy(alpha = 0.06f),
+                                        modifier = Modifier.testTag("github_update_ignore_btn"),
+                                    ) {
+                                        Text(
+                                            text = strings.updateIgnoreVersionBtn,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MutedSlate,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        )
+                                    }
+                                }
+                                TvFocusableSurface(
+                                    onClick = onDismiss,
+                                    accentColor = accent,
+                                    shape = RoundedCornerShape(12.dp),
+                                    baseColor = Color.White.copy(alpha = 0.08f),
+                                    modifier = Modifier.testTag("github_update_later_btn"),
+                                ) {
+                                    Text(
+                                        text = strings.updateLaterBtn,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MutedSlate,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    )
+                                }
                             }
                         }
                     },

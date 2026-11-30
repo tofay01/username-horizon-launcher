@@ -482,6 +482,7 @@ data class LauncherSettings(
     val developerWhatsApp: String = "",
     val githubUpdateRepo: String = "tofay01/username-horizon-launcher",
     val autoCheckUpdatesOnStartup: Boolean = true,
+    val ignoredUpdateTag: String = "",
     val favoritePackages: List<String> = emptyList(),
     val aiToolShortcuts: List<String> = emptyList(),
     val customAppOrder: List<String> = emptyList(),

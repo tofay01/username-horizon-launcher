@@ -130,7 +130,7 @@ fun HorizonLauncherRoot(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshInstalledApps()
-                viewModel.retryInstallDownloadedApk(onlyIfAwaitingPermission = true)
+                viewModel.onResumeCheckPendingInstaller()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -419,6 +419,7 @@ fun HorizonLauncherRoot(
                                 viewModel.openSystemSettings()
                             }
                         },
+                        onIgnoreVersion = viewModel::ignoreCurrentUpdateVersion,
                         onDismiss = viewModel::dismissUpdateDialog,
                     )
                 }

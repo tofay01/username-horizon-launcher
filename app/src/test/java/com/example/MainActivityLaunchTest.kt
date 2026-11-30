@@ -1882,8 +1882,21 @@ class HomeScreenTilesTest {
         )
         assertEquals("HorizonLauncher.apk", picked?.name)
 
+        assertTrue(com.example.update.GitHubUpdateRepository.isVersionIgnored("v1.22", "v1.22"))
+        assertTrue(com.example.update.GitHubUpdateRepository.isVersionIgnored("v1.21", "v1.22"))
+        assertTrue(!com.example.update.GitHubUpdateRepository.isVersionIgnored("v1.23", "v1.22"))
+        assertTrue(!com.example.update.GitHubUpdateRepository.isVersionIgnored("v1.22", ""))
+
+        val dummySig = android.content.pm.Signature("01020304")
+        val pkgWithLegacySig = android.content.pm.PackageInfo().apply {
+            @Suppress("DEPRECATION")
+            signatures = arrayOf(dummySig)
+        }
+        assertEquals(1, com.example.update.GitHubUpdateRepository.extractSigningBytes(pkgWithLegacySig).size)
+
         var savedSlug: String? = null
         var downloadTriggered = false
+        var ignoredCount = 0
         val updateStateHolder = androidx.compose.runtime.mutableStateOf<com.example.update.AppUpdateUiState>(
             com.example.update.AppUpdateUiState.RepoSetupRequired
         )
@@ -1903,6 +1916,10 @@ class HomeScreenTilesTest {
                     onDownloadAndInstall = { downloadTriggered = true },
                     onRetryInstall = {},
                     onRequestInstallPermission = {},
+                    onIgnoreVersion = {
+                        ignoredCount++
+                        updateStateHolder.value = com.example.update.AppUpdateUiState.Idle
+                    },
                     onDismiss = { updateStateHolder.value = com.example.update.AppUpdateUiState.Idle },
                 )
             }
@@ -1927,6 +1944,7 @@ class HomeScreenTilesTest {
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("github_update_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("github_update_ignore_btn").assertIsDisplayed()
         composeRule.onNodeWithTag("github_update_download_btn").assertIsDisplayed().performClick()
         assertTrue("Expected download & install CTA callback", downloadTriggered)
 
@@ -2006,14 +2024,17 @@ class HomeScreenTilesTest {
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("github_update_uninstall_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("github_update_ignore_btn").assertIsDisplayed().performClick()
+        assertEquals(1, ignoredCount)
     }
 
     @Test
     fun githubAutoUpdater_retryInstallOnResumeOnlyRunsWhenAwaitingPermission() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val vm = com.example.ui.LauncherViewModel(app)
-        // Calling retryInstallDownloadedApk(onlyIfAwaitingPermission = true) in Idle or non-permission state must not crash or emit errors
+        // Calling retryInstallDownloadedApk(onlyIfAwaitingPermission = true) or onResumeCheckPendingInstaller in Idle must not crash or emit errors
         vm.retryInstallDownloadedApk(onlyIfAwaitingPermission = true)
+        vm.onResumeCheckPendingInstaller()
         assertEquals(null, vm.uiState.value.statusMessage)
     }
 

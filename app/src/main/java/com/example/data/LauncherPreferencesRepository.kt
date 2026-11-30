@@ -84,6 +84,7 @@ class LauncherPreferencesRepository(private val context: Context) {
         val DEVELOPER_WHATSAPP = stringPreferencesKey("developer_whatsapp")
         val GITHUB_UPDATE_REPO = stringPreferencesKey("github_update_repo")
         val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
+        val IGNORED_UPDATE_TAG = stringPreferencesKey("ignored_update_tag")
         val FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")
         val AI_TOOL_SHORTCUTS = stringPreferencesKey("ai_tool_shortcuts")
         val CUSTOM_APP_ORDER = stringPreferencesKey("custom_app_order")
@@ -159,6 +160,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.DEVELOPER_WHATSAPP] = updated.developerWhatsApp
             prefs[Keys.GITHUB_UPDATE_REPO] = updated.githubUpdateRepo
             prefs[Keys.AUTO_CHECK_UPDATES] = updated.autoCheckUpdatesOnStartup
+            prefs[Keys.IGNORED_UPDATE_TAG] = updated.ignoredUpdateTag
             prefs[Keys.FAVORITE_PACKAGES] = updated.favoritePackages.joinToString("|")
             prefs[Keys.AI_TOOL_SHORTCUTS] = updated.aiToolShortcuts.joinToString("|")
             prefs[Keys.CUSTOM_APP_ORDER] = updated.customAppOrder.joinToString("|")
@@ -302,6 +304,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             developerWhatsApp = prefs[Keys.DEVELOPER_WHATSAPP] ?: defaultSettings.developerWhatsApp,
             githubUpdateRepo = prefs[Keys.GITHUB_UPDATE_REPO]?.takeIf { it.isNotBlank() } ?: defaultSettings.githubUpdateRepo,
             autoCheckUpdatesOnStartup = prefs[Keys.AUTO_CHECK_UPDATES] ?: defaultSettings.autoCheckUpdatesOnStartup,
+            ignoredUpdateTag = prefs[Keys.IGNORED_UPDATE_TAG] ?: defaultSettings.ignoredUpdateTag,
             favoritePackages = favorites,
             aiToolShortcuts = aiTools,
             customAppOrder = appOrder,
