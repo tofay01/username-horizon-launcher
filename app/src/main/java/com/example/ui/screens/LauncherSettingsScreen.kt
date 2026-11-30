@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -104,6 +105,9 @@ fun LauncherSettingsScreen(
     onRequestDefaultHome: () -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenRepoSetup: () -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
+    restoreFocusTag: String? = null,
+    onNavigateSubScreen: (LauncherDestination, String) -> Unit = { dest, _ -> onNavigate(dest) },
 ) {
     BackHandler { onBack() }
 
@@ -121,6 +125,11 @@ fun LauncherSettingsScreen(
     var showClockThemeDialog by remember { mutableStateOf(false) }
     var clockModeFilter by remember { mutableStateOf(ClockModeFilter.ALL) }
     val firstControlFocusRequester = remember { FocusRequester() }
+    val themeWallpaperFocusRequester = remember { FocusRequester() }
+    val gestureShortcutsFocusRequester = remember { FocusRequester() }
+    val prayerCityFocusRequester = remember { FocusRequester() }
+    val adhanSettingsFocusRequester = remember { FocusRequester() }
+    val weatherSettingsFocusRequester = remember { FocusRequester() }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -134,9 +143,17 @@ fun LauncherSettingsScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(restoreFocusTag) {
         androidx.compose.runtime.withFrameNanos { }
-        runCatching { firstControlFocusRequester.requestFocus() }
+        val targetRequester = when (restoreFocusTag) {
+            "open_theme_and_wallpaper" -> themeWallpaperFocusRequester
+            "open_gesture_shortcuts" -> gestureShortcutsFocusRequester
+            "open_prayer_city" -> prayerCityFocusRequester
+            "open_adhan_settings" -> adhanSettingsFocusRequester
+            "open_weather_settings" -> weatherSettingsFocusRequester
+            else -> firstControlFocusRequester
+        }
+        runCatching { targetRequester.requestFocus() }
     }
 
     Column(
@@ -155,7 +172,7 @@ fun LauncherSettingsScreen(
             modifier = Modifier
                 .widthIn(max = 860.dp)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -431,16 +448,18 @@ fun LauncherSettingsScreen(
                 subtitle = if (activeWallpaperTag != null) "$activeThemeLabel · $activeWallpaperTag" else activeThemeLabel,
                 leadingIcon = Icons.Rounded.Palette,
                 accentColor = accent,
-                onClick = { onNavigate(LauncherDestination.THEME_AND_WALLPAPER) },
+                onClick = { onNavigateSubScreen(LauncherDestination.THEME_AND_WALLPAPER, "open_theme_and_wallpaper") },
                 testTag = "open_theme_and_wallpaper",
+                focusRequester = themeWallpaperFocusRequester,
             )
 
             GlassSettingCardRow(
                 title = strings.gestureShortcuts,
                 leadingIcon = Icons.Rounded.Gesture,
                 accentColor = accent,
-                onClick = { onNavigate(LauncherDestination.GESTURE_SHORTCUTS) },
+                onClick = { onNavigateSubScreen(LauncherDestination.GESTURE_SHORTCUTS, "open_gesture_shortcuts") },
                 testTag = "open_gesture_shortcuts",
+                focusRequester = gestureShortcutsFocusRequester,
             )
 
             // Prayer & Weather GPS section
@@ -448,8 +467,9 @@ fun LauncherSettingsScreen(
                 title = "${strings.prayerCity} : ${settings.cityName}",
                 leadingIcon = Icons.Rounded.LocationCity,
                 accentColor = accent,
-                onClick = { onNavigate(LauncherDestination.PRAYER_AND_ADHAN) },
+                onClick = { onNavigateSubScreen(LauncherDestination.PRAYER_AND_ADHAN, "open_prayer_city") },
                 testTag = "open_prayer_city",
+                focusRequester = prayerCityFocusRequester,
             )
 
             GlassSettingCardRow(
@@ -474,8 +494,9 @@ fun LauncherSettingsScreen(
                 leadingIcon = Icons.Rounded.Mosque,
                 trailingText = if (settings.adhanEnabled) strings.enabledLabel else strings.disabledLabel,
                 accentColor = accent,
-                onClick = { onNavigate(LauncherDestination.PRAYER_AND_ADHAN) },
+                onClick = { onNavigateSubScreen(LauncherDestination.PRAYER_AND_ADHAN, "open_adhan_settings") },
                 testTag = "open_adhan_settings",
+                focusRequester = adhanSettingsFocusRequester,
             )
 
             GlassSettingCardRow(
@@ -483,8 +504,9 @@ fun LauncherSettingsScreen(
                 leadingIcon = Icons.Rounded.WbSunny,
                 trailingText = settings.shortCityName,
                 accentColor = accent,
-                onClick = { onNavigate(LauncherDestination.WEATHER_DETAIL) },
+                onClick = { onNavigateSubScreen(LauncherDestination.WEATHER_DETAIL, "open_weather_settings") },
                 testTag = "open_weather_settings",
+                focusRequester = weatherSettingsFocusRequester,
             )
 
             // Home Widgets: Adhan vs Daily Calendar + Weather

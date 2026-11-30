@@ -228,6 +228,54 @@ class MainActivityLaunchTest {
         composeRule.onNodeWithTag("top_settings_button").assertIsDisplayed()
         composeRule.onNodeWithTag("home_weather_card").assertIsDisplayed()
     }
+
+    @Test
+    fun mainActivity_settingsBackNavigation_stepsOneLevelAndRestoresScrollAndFocus() {
+        composeRule.waitForIdle()
+        // 1. Open Settings Menu -> Launcher Settings
+        composeRule.onNodeWithTag("top_settings_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("menu_launcher_settings").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        // 2. Scroll down to Theme & Wallpaper and enter sub-screen
+        composeRule.onNodeWithTag("open_theme_and_wallpaper").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("ui_customizer_back_btn").assertIsDisplayed()
+
+        // 3. Press Back -> must return 1 step to Launcher Settings at the same scrolled position & focused row
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("open_theme_and_wallpaper").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_theme_and_wallpaper").assertIsFocused()
+
+        // 4. Enter Prayer City (PRAYER_AND_ADHAN) -> Back must return 1 step to Launcher Settings (NOT HOME)
+        composeRule.onNodeWithTag("open_prayer_city").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("open_prayer_city").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_prayer_city").assertIsFocused()
+
+        // 5. Press Back from Launcher Settings -> must return 1 step to Settings Menu, focusing menu_launcher_settings
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_menu_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("menu_launcher_settings").assertIsFocused()
+
+        // 6. Press Back from Settings Menu -> returns to Home screen
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_prayer_card").assertIsDisplayed()
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -431,14 +479,22 @@ class HomeScreenTilesTest {
         assertEquals("earth", latestSettings.wallpaperId)
         assertEquals(null, latestSettings.customWallpaperUri)
         assertEquals(false, latestSettings.customWallpaperIsVideo)
-        // Verify duplicate ThemePreset wallpapers were removed from the static wallpaper grid
+        // Verify sports & gradient_dark themes/wallpapers were removed from the wallpaper grid
         assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_sport_real_madrid").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_flag_algeria").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_anime_grendizer").fetchSemanticsNodes().isEmpty())
-        // Exclusive Horizon & bonus wallpapers remain present
-        composeRule.onNodeWithTag("wallpaper_card_aurora").assertExists()
-        composeRule.onNodeWithTag("wallpaper_card_sport_algeria_fennecs").assertExists()
-        composeRule.onNodeWithTag("wallpaper_card_sport_brazil_light").assertExists()
+        assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_sport_algeria_fennecs").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_sport_brazil_light").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("wallpaper_card_gradient_dark").fetchSemanticsNodes().isEmpty())
+        // Verify the 4 organized wallpaper categories and sample cards exist
+        composeRule.onNodeWithTag("wallpaper_section_nature").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_nature_alpine_lake").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_aurora").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_section_cinema_art").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_cinema_projector").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_section_cities_landmarks").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_city_paris_eiffel").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_city_istanbul_sunset").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_section_manga_anime").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("wallpaper_card_anime_sakura_sky").performScrollTo().assertExists()
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -735,7 +791,7 @@ class HomeScreenTilesTest {
     }
 
     @Test
-    fun uiCustomizerScreen_includesCategorizedSportsThemesAndAppliesBackdrop() {
+    fun uiCustomizerScreen_organizesFourWallpaperCategoriesAndAppliesClassicPresets() {
         var appliedPreset: com.example.model.ThemePreset? = null
         val state = LauncherUiState(
             settings = LauncherSettings(language = LauncherLanguage.AR),
@@ -744,8 +800,8 @@ class HomeScreenTilesTest {
             HorizonLauncherTheme {
                 com.example.ui.components.LauncherWallpaperLayer(
                     settings = state.settings.copy(
-                        themePreset = com.example.model.ThemePreset.REAL_MADRID,
-                        wallpaperId = "sport_real_madrid",
+                        themePreset = com.example.model.ThemePreset.AURORA_EMERALD,
+                        wallpaperId = "nature_alpine_lake",
                     )
                 )
                 com.example.ui.screens.ThemeAndWallpaperScreen(
@@ -758,34 +814,30 @@ class HomeScreenTilesTest {
             }
         }
         composeRule.waitForIdle()
-        val expectedIds = listOf(
+        val expectedThemeIds = listOf(
             "cosmos_blue", "aurora_emerald", "amber_twilight", "cobalt_crystal", "oled_minimal",
-            "real_madrid", "barcelona", "man_city", "psg",
         )
-        expectedIds.forEach { id ->
+        expectedThemeIds.forEach { id ->
             composeRule.onNodeWithTag("theme_preset_$id").assertExists()
         }
-        val removedIds = listOf(
+        val removedThemeIds = listOf(
+            "real_madrid", "barcelona", "man_city", "psg",
             "silver_earth", "coffee_gold", "zellige_royal", "pharaoh_gold",
             "brazil", "argentina", "france", "spain",
             "egypt", "algeria", "saudi_arabia", "tunisia",
-            "flag_algeria", "flag_egypt", "flag_saudi_arabia", "flag_france",
-            "flag_germany", "flag_spain", "flag_uk",
-            "cinema_classic", "cinema_scifi", "cinema_retro",
-            "anime_grendizer", "anime_remi", "anime_sandybell", "anime_dbz",
         )
-        removedIds.forEach { id ->
+        removedThemeIds.forEach { id ->
             assertTrue(
                 "Expected removed theme preset $id to be absent",
                 composeRule.onAllNodesWithTag("theme_preset_$id").fetchSemanticsNodes().isEmpty(),
             )
         }
-        com.example.model.ThemePreset.entries.filter { it.isSportsTheme }.forEach { preset ->
-            val res = com.example.ui.components.wallpaperDrawableRes(preset.defaultWallpaperId)
-            assertTrue("Expected real photo drawable for ${preset.id}", res != null)
+        val expectedCategories = listOf("nature", "cinema_art", "cities_landmarks", "manga_anime")
+        expectedCategories.forEach { catId ->
+            composeRule.onNodeWithTag("wallpaper_section_$catId").performScrollTo().assertExists()
         }
-        composeRule.onNodeWithTag("theme_preset_real_madrid").performClick()
-        assertEquals(com.example.model.ThemePreset.REAL_MADRID, appliedPreset)
+        composeRule.onNodeWithTag("theme_preset_aurora_emerald").performScrollTo().performClick()
+        assertEquals(com.example.model.ThemePreset.AURORA_EMERALD, appliedPreset)
     }
 
     @Test
@@ -999,9 +1051,15 @@ class HomeScreenTilesTest {
         composeRule.waitForIdle()
         assertEquals(false, settingsHolder.value.navigationSoundEnabled)
 
-        // Verify extra sports drawables resolve
-        assertTrue(com.example.ui.components.wallpaperDrawableRes("sport_algeria_fennecs") != null)
-        assertTrue(com.example.ui.components.wallpaperDrawableRes("sport_brazil_light") != null)
+        // Verify new categorized wallpaper drawables resolve and removed sports drawables return null
+        assertTrue(com.example.ui.components.wallpaperDrawableRes("nature_alpine_lake") != null)
+        assertTrue(com.example.ui.components.wallpaperDrawableRes("cinema_projector") != null)
+        assertTrue(com.example.ui.components.wallpaperDrawableRes("city_paris_eiffel") != null)
+        assertTrue(com.example.ui.components.wallpaperDrawableRes("city_istanbul_sunset") != null)
+        assertTrue(com.example.ui.components.wallpaperDrawableRes("anime_sakura_sky") != null)
+        assertEquals(null, com.example.ui.components.wallpaperDrawableRes("sport_algeria_fennecs"))
+        assertEquals(null, com.example.ui.components.wallpaperDrawableRes("sport_brazil_light"))
+        assertEquals(null, com.example.ui.components.wallpaperDrawableRes("gradient_dark"))
     }
 
     @OptIn(ExperimentalTestApi::class)

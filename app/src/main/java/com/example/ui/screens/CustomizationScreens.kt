@@ -85,8 +85,8 @@ import com.example.model.GestureType
 import com.example.model.LauncherLanguage
 import com.example.model.LauncherSettings
 import com.example.model.LauncherStrings
-import com.example.model.ThemeCategory
 import com.example.model.ThemePreset
+import com.example.model.WallpaperCategory
 import com.example.ui.LauncherUiState
 import com.example.ui.components.GlassSegmentedSelector
 import com.example.ui.components.GlassSettingCardRow
@@ -105,6 +105,7 @@ private data class BuiltInWallpaper(
     val id: String,
     val title: String,
     val drawableRes: Int?,
+    val category: WallpaperCategory,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -167,32 +168,110 @@ fun ThemeAndWallpaperScreen(
         }
     )
 
-    // Only wallpapers that are NOT already represented by a ThemePreset card above (no duplicates)
-    val exclusiveStaticWallpapers = remember(settings.language) {
+    val categorizedWallpapers = remember(settings.language) {
+        val nature = listOf(
+            BuiltInWallpaper(
+                id = "nature_alpine_lake",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "بحيرة جبلية وطبيعة"
+                    LauncherLanguage.FR -> "Lac Alpin & Montagnes"
+                    LauncherLanguage.EN -> "Alpine Lake & Mountains"
+                },
+                drawableRes = R.drawable.img_nature_alpine_lake,
+                category = WallpaperCategory.NATURE,
+            ),
+            BuiltInWallpaper(
+                id = "aurora",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "الشفق القطبي"
+                    LauncherLanguage.FR -> "Aurore Boréale"
+                    LauncherLanguage.EN -> "Aurora Borealis"
+                },
+                drawableRes = R.drawable.img_wallpaper_aurora,
+                category = WallpaperCategory.NATURE,
+            ),
+            BuiltInWallpaper(
+                id = "amber_night",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "كثبان الغسق"
+                    LauncherLanguage.FR -> "Dunes Crépuscule"
+                    LauncherLanguage.EN -> "Twilight Dunes"
+                },
+                drawableRes = R.drawable.img_wallpaper_amber_night,
+                category = WallpaperCategory.NATURE,
+            ),
+            BuiltInWallpaper(
+                id = "earth",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "الأرض ليلاً"
+                    LauncherLanguage.FR -> "Terre Nocturne"
+                    LauncherLanguage.EN -> "Night Earth Horizon"
+                },
+                drawableRes = R.drawable.img_wallpaper_earth,
+                category = WallpaperCategory.NATURE,
+            ),
+        )
+        val cinemaArt = listOf(
+            BuiltInWallpaper(
+                id = "cinema_projector",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "السينما والفن البصري"
+                    LauncherLanguage.FR -> "Cinéma & Projection"
+                    LauncherLanguage.EN -> "Cinema & Art Projection"
+                },
+                drawableRes = R.drawable.img_cinema_projector,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cobalt_waves",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "أمواج الكوبالت الفنية"
+                    LauncherLanguage.FR -> "Ondes Cobalt"
+                    LauncherLanguage.EN -> "Cobalt Waves Art"
+                },
+                drawableRes = R.drawable.img_wallpaper_cobalt_waves,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+        )
+        val cities = listOf(
+            BuiltInWallpaper(
+                id = "city_paris_eiffel",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "باريس · برج إيفل"
+                    LauncherLanguage.FR -> "Paris · Tour Eiffel"
+                    LauncherLanguage.EN -> "Paris · Eiffel Tower"
+                },
+                drawableRes = R.drawable.img_city_paris_eiffel,
+                category = WallpaperCategory.CITIES_LANDMARKS,
+            ),
+            BuiltInWallpaper(
+                id = "city_istanbul_sunset",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "إسطنبول · البوسفور"
+                    LauncherLanguage.FR -> "Istanbul · Bosphore"
+                    LauncherLanguage.EN -> "Istanbul · Bosphorus"
+                },
+                drawableRes = R.drawable.img_city_istanbul_sunset,
+                category = WallpaperCategory.CITIES_LANDMARKS,
+            ),
+        )
+        val mangaAnime = listOf(
+            BuiltInWallpaper(
+                id = "anime_sakura_sky",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "سماء الساكورا والأنيمي"
+                    LauncherLanguage.FR -> "Sakura & Ciel Anime"
+                    LauncherLanguage.EN -> "Sakura Anime Sky"
+                },
+                drawableRes = R.drawable.img_anime_sakura_sky,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+        )
         listOf(
-            BuiltInWallpaper("earth", "Terre Nocturne", R.drawable.img_wallpaper_earth),
-            BuiltInWallpaper("aurora", "Aurore Boréale", R.drawable.img_wallpaper_aurora),
-            BuiltInWallpaper("amber_night", "Dunes Crépuscule", R.drawable.img_wallpaper_amber_night),
-            BuiltInWallpaper("cobalt_waves", "Ondes Cobalt", R.drawable.img_wallpaper_cobalt_waves),
-            BuiltInWallpaper("gradient_dark", "Dégradé Thème", null),
-            BuiltInWallpaper(
-                id = "sport_algeria_fennecs",
-                title = when (settings.language) {
-                    LauncherLanguage.AR -> "الجزائر · محاربو الصحراء"
-                    LauncherLanguage.FR -> "Algérie · Fennecs"
-                    LauncherLanguage.EN -> "Algeria · Fennecs"
-                },
-                drawableRes = R.drawable.img_sport_algeria_fennecs,
-            ),
-            BuiltInWallpaper(
-                id = "sport_brazil_light",
-                title = when (settings.language) {
-                    LauncherLanguage.AR -> "البرازيل · نسخة فاتحة"
-                    LauncherLanguage.FR -> "Brésil · Édition Claire"
-                    LauncherLanguage.EN -> "Brazil · Light Edition"
-                },
-                drawableRes = R.drawable.img_sport_brazil_light,
-            ),
+            WallpaperCategory.NATURE to nature,
+            WallpaperCategory.CINEMA_ART to cinemaArt,
+            WallpaperCategory.CITIES_LANDMARKS to cities,
+            WallpaperCategory.MANGA_ANIME to mangaAnime,
         )
     }
 
@@ -241,11 +320,10 @@ fun ThemeAndWallpaperScreen(
                 Text(strings.themeAndWallpaperTitle, style = MaterialTheme.typography.headlineLarge, color = PureWhite)
             }
 
-            // 1. Categorized Theme Presets (Classic + Sports Clubs)
+            // 1. Horizon Classic Theme Presets
             val themeGroups = remember(strings) {
                 listOf(
-                    strings.themeCategoryClassic to ThemePreset.entries.filter { it.category == ThemeCategory.CLASSIC },
-                    strings.themeCategoryClubs to ThemePreset.entries.filter { it.category == ThemeCategory.SPORTS_CLUBS },
+                    strings.themeCategoryClassic to ThemePreset.entries.toList(),
                 )
             }
             themeGroups.forEach { (categoryTitle, presets) ->
@@ -525,33 +603,43 @@ fun ThemeAndWallpaperScreen(
                     }
                 }
             }
-            Text(
-                text = strings.staticWallpapersSection,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = accent,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                exclusiveStaticWallpapers.forEach { wp ->
-                    BuiltInWallpaperCard(
-                        wp = wp,
-                        selected = settings.customWallpaperUri == null && settings.wallpaperId == wp.id,
-                        surfaceHex = settings.themePreset.surfaceHex,
-                        accent = accent,
-                        onSelect = {
-                            onUpdateSettings {
-                                it.copy(
-                                    wallpaperId = wp.id,
-                                    customWallpaperUri = null,
-                                    customWallpaperIsVideo = false,
-                                )
-                            }
-                        },
-                    )
+            categorizedWallpapers.forEach { (category, wallpapers) ->
+                val categoryTitle = when (category) {
+                    WallpaperCategory.NATURE -> strings.wallpaperCategoryNature
+                    WallpaperCategory.CINEMA_ART -> strings.wallpaperCategoryCinemaArt
+                    WallpaperCategory.CITIES_LANDMARKS -> strings.wallpaperCategoryCities
+                    WallpaperCategory.MANGA_ANIME -> strings.wallpaperCategoryMangaAnime
+                }
+                Text(
+                    text = categoryTitle,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = accent,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .testTag("wallpaper_section_${category.id}"),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    wallpapers.forEach { wp ->
+                        BuiltInWallpaperCard(
+                            wp = wp,
+                            selected = settings.customWallpaperUri == null && settings.wallpaperId == wp.id,
+                            surfaceHex = settings.themePreset.surfaceHex,
+                            accent = accent,
+                            onSelect = {
+                                onUpdateSettings {
+                                    it.copy(
+                                        wallpaperId = wp.id,
+                                        customWallpaperUri = null,
+                                        customWallpaperIsVideo = false,
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
 

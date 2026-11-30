@@ -137,12 +137,11 @@ fun wallpaperDrawableRes(wallpaperId: String): Int? = when (wallpaperId) {
     "aurora" -> R.drawable.img_wallpaper_aurora
     "amber_night" -> R.drawable.img_wallpaper_amber_night
     "cobalt_waves" -> R.drawable.img_wallpaper_cobalt_waves
-    "sport_real_madrid" -> R.drawable.img_sport_real_madrid
-    "sport_barcelona" -> R.drawable.img_sport_barcelona
-    "sport_man_city" -> R.drawable.img_sport_man_city
-    "sport_psg" -> R.drawable.img_sport_psg
-    "sport_brazil_light" -> R.drawable.img_sport_brazil_light
-    "sport_algeria_fennecs" -> R.drawable.img_sport_algeria_fennecs
+    "nature_alpine_lake" -> R.drawable.img_nature_alpine_lake
+    "cinema_projector" -> R.drawable.img_cinema_projector
+    "city_paris_eiffel" -> R.drawable.img_city_paris_eiffel
+    "city_istanbul_sunset" -> R.drawable.img_city_istanbul_sunset
+    "anime_sakura_sky" -> R.drawable.img_anime_sakura_sky
     else -> null
 }
 

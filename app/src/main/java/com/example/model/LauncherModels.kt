@@ -17,7 +17,13 @@ enum class LauncherLanguage(val code: String, val displayName: String, val circl
 
 enum class ThemeCategory {
     CLASSIC,
-    SPORTS_CLUBS,
+}
+
+enum class WallpaperCategory(val id: String) {
+    NATURE("nature"),
+    CINEMA_ART("cinema_art"),
+    CITIES_LANDMARKS("cities_landmarks"),
+    MANGA_ANIME("manga_anime"),
 }
 
 enum class ThemePreset(
@@ -75,52 +81,7 @@ enum class ThemePreset(
         surfaceHex = 0xFF0F172A,
         defaultWallpaperId = "gradient_dark",
     ),
-
-    // أشهر الأندية العالمية / Clubs célèbres
-    REAL_MADRID(
-        id = "real_madrid",
-        labelFr = "Real Madrid",
-        labelAr = "ريال مدريد",
-        labelEn = "Real Madrid",
-        accentHex = 0xFFFACC15,
-        surfaceHex = 0xFF0F1B3D,
-        defaultWallpaperId = "sport_real_madrid",
-        category = ThemeCategory.SPORTS_CLUBS,
-    ),
-    BARCELONA(
-        id = "barcelona",
-        labelFr = "FC Barcelone",
-        labelAr = "برشلونة",
-        labelEn = "FC Barcelona",
-        accentHex = 0xFFEF4444,
-        surfaceHex = 0xFF0A1D56,
-        defaultWallpaperId = "sport_barcelona",
-        category = ThemeCategory.SPORTS_CLUBS,
-    ),
-    MAN_CITY(
-        id = "man_city",
-        labelFr = "Manchester City",
-        labelAr = "مانشستر سيتي",
-        labelEn = "Manchester City",
-        accentHex = 0xFF6CABDD,
-        surfaceHex = 0xFF0A1E3D,
-        defaultWallpaperId = "sport_man_city",
-        category = ThemeCategory.SPORTS_CLUBS,
-    ),
-    PSG(
-        id = "psg",
-        labelFr = "Paris Saint-Germain",
-        labelAr = "باريس سان جيرمان",
-        labelEn = "Paris Saint-Germain",
-        accentHex = 0xFFEF4444,
-        surfaceHex = 0xFF081636,
-        defaultWallpaperId = "sport_psg",
-        category = ThemeCategory.SPORTS_CLUBS,
-    ),
     ;
-
-    val isSportsTheme: Boolean
-        get() = category == ThemeCategory.SPORTS_CLUBS
 
     companion object {
         fun byWallpaperId(id: String): ThemePreset? =

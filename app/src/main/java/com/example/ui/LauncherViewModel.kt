@@ -583,21 +583,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private val navigationBackStack = ArrayDeque<LauncherDestination>()
+
     fun navigateTo(destination: LauncherDestination) {
+        val current = destinationFlow.value
+        if (destination == current) return
+        if (destination == LauncherDestination.HOME) {
+            navigationBackStack.clear()
+        } else {
+            if (navigationBackStack.lastOrNull() != current) {
+                navigationBackStack.addLast(current)
+            }
+        }
         destinationFlow.value = destination
     }
 
     fun navigateBack(): Boolean {
-        return if (destinationFlow.value != LauncherDestination.HOME) {
-            destinationFlow.value = when (destinationFlow.value) {
-                LauncherDestination.THEME_AND_WALLPAPER,
-                LauncherDestination.GESTURE_SHORTCUTS -> LauncherDestination.LAUNCHER_SETTINGS
-                else -> LauncherDestination.HOME
-            }
-            true
+        val current = destinationFlow.value
+        if (current == LauncherDestination.HOME) return false
+        val previous = if (navigationBackStack.isNotEmpty()) {
+            navigationBackStack.removeLast()
         } else {
-            false
+            LauncherDestination.HOME
         }
+        destinationFlow.value = previous
+        return true
     }
 
     fun launchApp(app: AppItem) {

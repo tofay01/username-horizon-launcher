@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,7 +24,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +89,10 @@ fun HorizonLauncherRoot(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val settingsScrollState = rememberScrollState()
+    var lastSettingsAnchorTag by remember { mutableStateOf<String?>(null) }
+    var lastMenuAnchorTag by remember { mutableStateOf<String?>(null) }
     var showPowerSetupDialog by remember { mutableStateOf(false) }
 
     var roleLaunchElapsedStart by remember { mutableStateOf(0L) }
@@ -191,7 +198,14 @@ fun HorizonLauncherRoot(
                     HomeScreen(
                         state = state,
                         isHomeActive = state.destination == LauncherDestination.HOME && !showPowerSetupDialog,
-                        onNavigate = viewModel::navigateTo,
+                        onNavigate = { dest ->
+                            lastMenuAnchorTag = null
+                            lastSettingsAnchorTag = null
+                            if (dest == LauncherDestination.LAUNCHER_SETTINGS) {
+                                coroutineScope.launch { settingsScrollState.scrollTo(0) }
+                            }
+                            viewModel.navigateTo(dest)
+                        },
                         onLaunchApp = viewModel::launchApp,
                         onOpenContextApp = viewModel::setContextApp,
                         onToggleFavorite = viewModel::toggleFavorite,
@@ -253,11 +267,24 @@ fun HorizonLauncherRoot(
                             LauncherDestination.HOME -> Unit
                             LauncherDestination.SETTINGS_MENU -> SettingsMenuOverlay(
                                 state = state,
-                                onDismiss = { viewModel.navigateTo(LauncherDestination.HOME) },
+                                onDismiss = {
+                                    lastMenuAnchorTag = null
+                                    lastSettingsAnchorTag = null
+                                    viewModel.navigateTo(LauncherDestination.HOME)
+                                },
                                 onNavigate = viewModel::navigateTo,
                                 onOpenSystemSettings = viewModel::openSystemSettings,
                                 onChangeLanguage = { lang ->
                                     viewModel.updateSettings { it.copy(language = lang) }
+                                },
+                                restoreFocusTag = lastMenuAnchorTag,
+                                onNavigateFromMenu = { dest, tag ->
+                                    lastMenuAnchorTag = tag
+                                    lastSettingsAnchorTag = null
+                                    if (dest == LauncherDestination.LAUNCHER_SETTINGS) {
+                                        coroutineScope.launch { settingsScrollState.scrollTo(0) }
+                                    }
+                                    viewModel.navigateTo(dest)
                                 },
                             )
                             LauncherDestination.LAUNCHER_SETTINGS -> LauncherSettingsScreen(
@@ -269,6 +296,12 @@ fun HorizonLauncherRoot(
                                 onRequestDefaultHome = requestDefaultHome,
                                 onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                                 onOpenRepoSetup = viewModel::openGithubRepoSetup,
+                                scrollState = settingsScrollState,
+                                restoreFocusTag = lastSettingsAnchorTag,
+                                onNavigateSubScreen = { dest, anchorTag ->
+                                    lastSettingsAnchorTag = anchorTag
+                                    viewModel.navigateTo(dest)
+                                },
                             )
                             LauncherDestination.APP_LIBRARY -> AppLibraryScreen(
                                 state = state,

@@ -74,6 +74,8 @@ fun SettingsMenuOverlay(
     onNavigate: (LauncherDestination) -> Unit,
     onOpenSystemSettings: () -> Unit,
     onChangeLanguage: (LauncherLanguage) -> Unit,
+    restoreFocusTag: String? = null,
+    onNavigateFromMenu: (LauncherDestination, String) -> Unit = { dest, _ -> onNavigate(dest) },
 ) {
     BackHandler { onDismiss() }
 
@@ -82,11 +84,28 @@ fun SettingsMenuOverlay(
     val accent = settings.accentColor
     val surfaceColor = Color(settings.themePreset.surfaceHex)
     val firstItemFocusRequester = remember { FocusRequester() }
+    val launcherSettingsFocusRequester = remember { FocusRequester() }
+    val appLibraryFocusRequester = remember { FocusRequester() }
+    val editFavoritesFocusRequester = remember { FocusRequester() }
+    val reorderAppsFocusRequester = remember { FocusRequester() }
+    val searchAppsFocusRequester = remember { FocusRequester() }
+    val hiddenAppsFocusRequester = remember { FocusRequester() }
+    val aboutSupportFocusRequester = remember { FocusRequester() }
     val appLayoutDirection = LocalLayoutDirection.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(restoreFocusTag) {
         androidx.compose.runtime.withFrameNanos { }
-        runCatching { firstItemFocusRequester.requestFocus() }
+        val target = when (restoreFocusTag) {
+            "menu_launcher_settings" -> launcherSettingsFocusRequester
+            "menu_app_library" -> appLibraryFocusRequester
+            "menu_edit_favorites" -> editFavoritesFocusRequester
+            "menu_reorder_apps" -> reorderAppsFocusRequester
+            "menu_search_apps" -> searchAppsFocusRequester
+            "menu_hidden_apps" -> hiddenAppsFocusRequester
+            "menu_about_support" -> aboutSupportFocusRequester
+            else -> firstItemFocusRequester
+        }
+        runCatching { target.requestFocus() }
     }
 
     CompositionLocalProvider(LocalTvFocusEnabled provides true) {
@@ -222,56 +241,63 @@ fun SettingsMenuOverlay(
                                     label = strings.menuLauncherSettings,
                                     icon = Icons.Rounded.Tune,
                                     accent = accent,
+                                    focusRequester = launcherSettingsFocusRequester,
                                     testTag = "menu_launcher_settings",
-                                    onClick = { onNavigate(LauncherDestination.LAUNCHER_SETTINGS) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.LAUNCHER_SETTINGS, "menu_launcher_settings") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuAppLibrary,
                                     icon = Icons.Rounded.Apps,
                                     accent = accent,
+                                    focusRequester = appLibraryFocusRequester,
                                     testTag = "menu_app_library",
-                                    onClick = { onNavigate(LauncherDestination.APP_LIBRARY) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.APP_LIBRARY, "menu_app_library") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuEditFavorites,
                                     icon = Icons.Rounded.Star,
                                     accent = accent,
+                                    focusRequester = editFavoritesFocusRequester,
                                     testTag = "menu_edit_favorites",
-                                    onClick = { onNavigate(LauncherDestination.EDIT_FAVORITES) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.EDIT_FAVORITES, "menu_edit_favorites") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuReorderApps,
                                     icon = Icons.Rounded.DragIndicator,
                                     accent = accent,
+                                    focusRequester = reorderAppsFocusRequester,
                                     testTag = "menu_reorder_apps",
-                                    onClick = { onNavigate(LauncherDestination.REORDER_APPS) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.REORDER_APPS, "menu_reorder_apps") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuSearchApps,
                                     icon = Icons.Rounded.Search,
                                     accent = accent,
+                                    focusRequester = searchAppsFocusRequester,
                                     testTag = "menu_search_apps",
-                                    onClick = { onNavigate(LauncherDestination.SEARCH_APPS) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.SEARCH_APPS, "menu_search_apps") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuHiddenApps,
                                     icon = Icons.Rounded.VisibilityOff,
                                     accent = accent,
+                                    focusRequester = hiddenAppsFocusRequester,
                                     testTag = "menu_hidden_apps",
-                                    onClick = { onNavigate(LauncherDestination.HIDDEN_APPS) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.HIDDEN_APPS, "menu_hidden_apps") },
                                 )
                                 DrawerHairlineDivider(accent)
                                 MenuOptionRow(
                                     label = strings.menuAboutSupport,
                                     icon = Icons.Rounded.Info,
                                     accent = accent,
+                                    focusRequester = aboutSupportFocusRequester,
                                     testTag = "menu_about_support",
-                                    onClick = { onNavigate(LauncherDestination.ABOUT_SUPPORT) },
+                                    onClick = { onNavigateFromMenu(LauncherDestination.ABOUT_SUPPORT, "menu_about_support") },
                                 )
 
                                 Spacer(modifier = Modifier.height(10.dp))
