@@ -50,6 +50,7 @@ import com.example.update.UpdateCheckResult
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -160,13 +162,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var lastNewsFetchKey: String? = null
     private var dismissedUpdateTagInSession: String? = null
     private var hasAutoCheckedUpdates = false
-    private var radioLoadJob: kotlinx.coroutines.Job? = null
-    private var newsLoadJob: kotlinx.coroutines.Job? = null
+    private var radioLoadJob: Job? = null
+    private var newsLoadJob: Job? = null
+    private var refreshAppsJob: Job? = null
+    private var hasLoadedLiveApps = false
 
     private val initialUiState: LauncherUiState = buildInitialUiState()
 
     val uiState: StateFlow<LauncherUiState> = combine(
-        prefsRepo.settingsFlow,
+        prefsRepo.settingsFlow.onStart { emit(initialUiState.settings) }.distinctUntilChanged(),
         destinationFlow,
         allAppsFlow,
         networkStatusFlow,
@@ -284,12 +288,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         emit(initialUiState)
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000L),
+        started = SharingStarted.Eagerly,
         initialValue = initialUiState,
     )
 
     private fun buildInitialUiState(): LauncherUiState {
-        val settings = LauncherSettings()
+        val settings = runCatching { prefsRepo.readFastInitialSettings() }.getOrDefault(LauncherSettings())
+        val priorityPackages = (settings.favoritePackages + settings.customAppOrder.take(14)).toSet()
+        val cachedApps = runCatching { appsRepo.loadCachedAppsSync(priorityPackages) }.getOrDefault(emptyList())
+        if (cachedApps.isNotEmpty()) {
+            allAppsFlow.value = cachedApps
+        }
+        val orderedAll = applyCustomOrder(cachedApps, settings.customAppOrder)
+        val visibleOrdered = orderedAll.filterNot { settings.hiddenPackages.contains(it.packageName) }
+        val hiddenList = orderedAll.filter { settings.hiddenPackages.contains(it.packageName) }
+        val mapByPkg = visibleOrdered.associateBy { it.packageName }
+        val favs = settings.favoritePackages.mapNotNull { mapByPkg[it] }
+
         val nowMillis = nowMillisFlow.value
         val initialPrayer = runCatching {
             OfflinePrayerCalculator.calculate(
@@ -312,6 +327,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val (timeFmt, dateFmt, greeting) = formatClockAndGreeting(nowMillis, settings)
         return LauncherUiState(
             settings = settings,
+            allApps = orderedAll,
+            favoriteApps = favs,
+            visibleAppsOrdered = visibleOrdered,
+            hiddenApps = hiddenList,
             networkStatus = networkStatusFlow.value,
             formattedTime = timeFmt,
             formattedDate = dateFmt,
@@ -476,14 +495,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshInstalledApps() {
-        safeLaunch {
-            val apps = runCatching { appsRepo.loadInstalledApps() }.getOrDefault(emptyList())
-            val current = allAppsFlow.value
-            val changed = current.size != apps.size ||
-                current.zip(apps).any { (oldApp, newApp) ->
-                    oldApp.packageName != newApp.packageName || oldApp.label != newApp.label
+        if (refreshAppsJob?.isActive == true) return
+        refreshAppsJob = safeLaunch {
+            val s = uiState.value.settings
+            val priorityPkgs = (s.favoritePackages + s.customAppOrder.take(14)).toSet()
+
+            if (!hasLoadedLiveApps && allAppsFlow.value.isNotEmpty()) {
+                val hydrated = runCatching {
+                    appsRepo.hydrateRemainingCachedIcons(allAppsFlow.value)
+                }.getOrDefault(allAppsFlow.value)
+                if (hydrated !== allAppsFlow.value) {
+                    allAppsFlow.value = hydrated
                 }
-            if (current.isEmpty() || changed) {
+            }
+
+            val existing = allAppsFlow.value
+            val forceFull = !hasLoadedLiveApps
+            val apps = runCatching {
+                appsRepo.loadInstalledAppsFast(
+                    existingApps = existing,
+                    priorityPackages = priorityPkgs,
+                    forceFullIconLoad = forceFull,
+                    onPriorityReady = { partial ->
+                        allAppsFlow.value = partial
+                    },
+                )
+            }.getOrDefault(existing)
+
+            hasLoadedLiveApps = true
+            val current = allAppsFlow.value
+            if (apps !== current) {
                 allAppsFlow.value = apps
             }
         }

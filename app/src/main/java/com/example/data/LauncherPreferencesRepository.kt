@@ -37,6 +37,10 @@ private val Context.launcherDataStore: DataStore<Preferences> by preferencesData
 
 class LauncherPreferencesRepository(private val context: Context) {
 
+    private val fastPrefs by lazy(LazyThreadSafetyMode.NONE) {
+        context.getSharedPreferences("horizon_fast_launch_prefs", Context.MODE_PRIVATE)
+    }
+
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language")
         val APPS_PER_ROW = intPreferencesKey("apps_per_row")
@@ -107,12 +111,126 @@ class LauncherPreferencesRepository(private val context: Context) {
 
     val settingsFlow: Flow<LauncherSettings> = context.launcherDataStore.data
         .catch { emit(emptyPreferences()) }
-        .map { prefs -> mapFromPrefs(prefs) }
+        .map { prefs ->
+            mapFromPrefs(prefs).also { saveFastSettingsMirror(it) }
+        }
+
+    fun readFastInitialSettings(): LauncherSettings {
+        val def = LauncherSettings()
+        return runCatching {
+            if (!fastPrefs.contains("initialized")) return def
+            val language = fastPrefs.getString("language", null)?.let { code ->
+                LauncherLanguage.entries.firstOrNull { it.code == code }
+            } ?: def.language
+            val themePreset = fastPrefs.getString("theme_preset", null)?.let { id ->
+                ThemePreset.entries.firstOrNull { it.id == id }
+            } ?: def.themePreset
+            val dockStyle = fastPrefs.getString("dock_style", null)?.let { id ->
+                DockStyle.entries.firstOrNull { it.id == id }
+            } ?: def.dockStyle
+            val iconSize = fastPrefs.getString("icon_size", null)?.let { id ->
+                AppIconSize.entries.firstOrNull { it.id == id }
+            } ?: def.iconSize
+            val iconShape = fastPrefs.getString("icon_shape", null)?.let { id ->
+                AppIconShape.entries.firstOrNull { it.id == id }
+            } ?: def.iconShape
+            val clockTheme = fastPrefs.getString("clock_theme", null)?.let { id ->
+                ClockTheme.entries.firstOrNull { it.id == id }
+            } ?: def.clockTheme
+            val favsRaw = fastPrefs.getString("favorite_packages", null)
+            val favorites = favsRaw?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
+            val orderRaw = fastPrefs.getString("custom_app_order", null)
+            val appOrder = orderRaw?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
+            val hiddenRaw = fastPrefs.getString("hidden_packages", null)
+            val hidden = hiddenRaw?.split("|")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+            val aiRaw = fastPrefs.getString("ai_tool_shortcuts", null)
+            val aiTools = aiRaw?.split("|")?.filter { it.isNotBlank() }?.take(4) ?: emptyList()
+
+            def.copy(
+                language = language,
+                appsPerRow = fastPrefs.getInt("apps_per_row", def.appsPerRow).coerceIn(4, 7),
+                rowsBelowFavorites = fastPrefs.getInt("rows_below_favorites", def.rowsBelowFavorites).coerceIn(0, 3),
+                enhancedContrast = fastPrefs.getBoolean("enhanced_contrast", def.enhancedContrast),
+                is24HourFormat = fastPrefs.getBoolean("is_24_hour", def.is24HourFormat),
+                showDate = fastPrefs.getBoolean("show_date", def.showDate),
+                showGreeting = fastPrefs.getBoolean("show_greeting", def.showGreeting),
+                clockTheme = clockTheme,
+                customSectionTitle = fastPrefs.getString("custom_section_title", null) ?: def.customSectionTitle,
+                themePreset = themePreset,
+                accentColorHex = fastPrefs.getLong("accent_color_hex", def.accentColorHex),
+                wallpaperId = fastPrefs.getString("wallpaper_id", null) ?: def.wallpaperId,
+                customWallpaperUri = fastPrefs.getString("custom_wallpaper_uri", null)?.takeIf { it.isNotBlank() },
+                customWallpaperIsVideo = fastPrefs.getBoolean("custom_wallpaper_is_video", def.customWallpaperIsVideo),
+                wallpaperDimAlpha = fastPrefs.getFloat("wallpaper_dim", def.wallpaperDimAlpha),
+                glassOpacity = fastPrefs.getFloat("glass_opacity", def.glassOpacity),
+                cardCornerRadiusDp = fastPrefs.getInt("card_corner_radius", def.cardCornerRadiusDp),
+                dockStyle = dockStyle,
+                dockScalePercent = fastPrefs.getInt("dock_scale_percent", def.dockScalePercent).coerceIn(60, 130),
+                iconSize = iconSize,
+                iconShape = iconShape,
+                showWeatherWidget = fastPrefs.getBoolean("show_weather_widget", def.showWeatherWidget),
+                showPrayerWidget = fastPrefs.getBoolean("show_prayer_widget", def.showPrayerWidget),
+                showCalendarWidget = fastPrefs.getBoolean("show_calendar_widget", def.showCalendarWidget),
+                shortCityName = fastPrefs.getString("short_city_name", null) ?: def.shortCityName,
+                cityName = fastPrefs.getString("city_name", null) ?: def.cityName,
+                timezoneId = fastPrefs.getString("timezone_id", null) ?: def.timezoneId,
+                showHdmiSourcesBar = fastPrefs.getBoolean("show_hdmi_bar", def.showHdmiSourcesBar),
+                showNewsTicker = fastPrefs.getBoolean("show_news_ticker", def.showNewsTicker),
+                favoritePackages = favorites,
+                aiToolShortcuts = aiTools,
+                customAppOrder = appOrder,
+                hiddenPackages = hidden,
+            )
+        }.getOrDefault(def)
+    }
+
+    private fun saveFastSettingsMirror(updated: LauncherSettings) {
+        runCatching {
+            fastPrefs.edit()
+                .putBoolean("initialized", true)
+                .putString("language", updated.language.code)
+                .putInt("apps_per_row", updated.appsPerRow)
+                .putInt("rows_below_favorites", updated.rowsBelowFavorites)
+                .putBoolean("enhanced_contrast", updated.enhancedContrast)
+                .putBoolean("is_24_hour", updated.is24HourFormat)
+                .putBoolean("show_date", updated.showDate)
+                .putBoolean("show_greeting", updated.showGreeting)
+                .putString("clock_theme", updated.clockTheme.id)
+                .putString("custom_section_title", updated.customSectionTitle)
+                .putString("theme_preset", updated.themePreset.id)
+                .putLong("accent_color_hex", updated.accentColorHex)
+                .putString("wallpaper_id", updated.wallpaperId)
+                .putString("custom_wallpaper_uri", updated.customWallpaperUri ?: "")
+                .putBoolean("custom_wallpaper_is_video", updated.customWallpaperIsVideo)
+                .putFloat("wallpaper_dim", updated.wallpaperDimAlpha)
+                .putFloat("glass_opacity", updated.glassOpacity)
+                .putInt("card_corner_radius", updated.cardCornerRadiusDp)
+                .putString("dock_style", updated.dockStyle.id)
+                .putInt("dock_scale_percent", updated.dockScalePercent.coerceIn(60, 130))
+                .putString("icon_size", updated.iconSize.id)
+                .putString("icon_shape", updated.iconShape.id)
+                .putBoolean("show_weather_widget", updated.showWeatherWidget)
+                .putBoolean("show_prayer_widget", updated.showPrayerWidget)
+                .putBoolean("show_calendar_widget", updated.showCalendarWidget)
+                .putString("short_city_name", updated.shortCityName)
+                .putString("city_name", updated.cityName)
+                .putString("timezone_id", updated.timezoneId)
+                .putBoolean("show_hdmi_bar", updated.showHdmiSourcesBar)
+                .putBoolean("show_news_ticker", updated.showNewsTicker)
+                .putString("favorite_packages", updated.favoritePackages.joinToString("|"))
+                .putString("ai_tool_shortcuts", updated.aiToolShortcuts.joinToString("|"))
+                .putString("custom_app_order", updated.customAppOrder.joinToString("|"))
+                .putString("hidden_packages", updated.hiddenPackages.joinToString("|"))
+                .apply()
+        }
+    }
 
     suspend fun updateSettings(transform: (LauncherSettings) -> LauncherSettings) {
+        var latestUpdated: LauncherSettings? = null
         context.launcherDataStore.edit { prefs ->
             val current = mapFromPrefs(prefs)
             val updated = transform(current)
+            latestUpdated = updated
             prefs[Keys.LANGUAGE] = updated.language.code
             prefs[Keys.APPS_PER_ROW] = updated.appsPerRow
             prefs[Keys.MIGRATED_SEVEN_PER_ROW] = true
@@ -179,6 +297,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.NEWS_TICKER_BG_COLOR_HEX] = updated.newsTickerBgColorHex
             prefs[Keys.NEWS_TICKER_BG_ALPHA] = updated.newsTickerBgAlpha.coerceIn(0.20f, 1.0f)
         }
+        latestUpdated?.let { saveFastSettingsMirror(it) }
     }
 
     private fun mapFromPrefs(prefs: Preferences): LauncherSettings {

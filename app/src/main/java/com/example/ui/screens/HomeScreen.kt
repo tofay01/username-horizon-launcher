@@ -137,7 +137,7 @@ import com.example.ui.components.OrbitLanguageCycleButton
 import com.example.ui.components.ThemedClockDisplay
 import com.example.ui.components.TvFocusableSurface
 import com.example.ui.components.TvNewsTickerBar
-import com.example.ui.components.drawableToImageBitmap
+import com.example.ui.components.extractAppIconVisual
 import com.example.ui.components.weatherIconForCode
 import com.example.ui.theme.DeepSpaceBlack
 import com.example.ui.theme.EmeraldGlow
@@ -2046,8 +2046,17 @@ private fun AiBarShortcutButton(
         preset != null -> allApps.firstOrNull { it.packageName == preset.packageName }
         else -> null
     }
-    val iconBitmap = remember(storageKey, matchingApp?.packageName) {
-        drawableToImageBitmap(matchingApp?.icon ?: matchingApp?.banner)
+    val iconBitmap = remember(storageKey, matchingApp?.packageName, matchingApp?.icon != null, matchingApp?.banner != null, accent) {
+        val drawable = matchingApp?.icon ?: matchingApp?.banner
+        if (matchingApp != null && drawable != null) {
+            extractAppIconVisual(
+                drawable = drawable,
+                fallbackAccent = accent,
+                cacheKey = "${matchingApp.packageName}:${matchingApp.icon == null && matchingApp.banner != null}",
+            ).bitmap
+        } else {
+            null
+        }
     }
     val itemAccent = preset?.let { Color(it.accentHex) } ?: accent
 

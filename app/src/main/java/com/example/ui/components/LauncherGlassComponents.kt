@@ -576,11 +576,11 @@ fun AppIconCard(
     val lift = if (highlighted) 12.dp else 2.dp
     val accent = settings.accentColor
     val drawable = app.banner ?: app.icon
-    val visual = remember(app.packageName, app.banner != null, accent, drawable) {
+    val visual = remember(app.packageName, app.banner != null, accent, drawable != null) {
         extractAppIconVisual(
             drawable = drawable,
             fallbackAccent = accent,
-            cacheKey = "${app.packageName}:${app.banner != null}:${System.identityHashCode(drawable)}",
+            cacheKey = "${app.packageName}:${app.banner != null}",
         )
     }
     val bitmap = visual.bitmap

@@ -2152,4 +2152,77 @@ class HomeScreenTilesTest {
         composeRule.onNodeWithTag("home_prayer_card").assertIsDisplayed()
     }
 
+    @Test
+    fun fastStartupCache_hydratesFavoritesAndIconsImmediately_andOnResumeReusesLiveApps() = kotlinx.coroutines.runBlocking {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val pm = app.packageManager
+        val shadowPm = org.robolectric.Shadows.shadowOf(pm)
+
+        val pkgFav = "com.test.fastfav"
+        val pkgOther = "com.test.fastother"
+        listOf(pkgFav to "FastFav", pkgOther to "FastOther").forEach { (pkg, label) ->
+            val appInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = pkg
+                name = label
+            }
+            val actInfo = android.content.pm.ActivityInfo().apply {
+                packageName = pkg
+                name = "$pkg.MainActivity"
+                applicationInfo = appInfo
+            }
+            val pkgInfo = android.content.pm.PackageInfo().apply {
+                packageName = pkg
+                applicationInfo = appInfo
+                activities = arrayOf(actInfo)
+            }
+            @Suppress("DEPRECATION")
+            shadowPm.installPackage(pkgInfo)
+            val ri = android.content.pm.ResolveInfo().apply {
+                activityInfo = actInfo
+                nonLocalizedLabel = label
+            }
+            shadowPm.addResolveInfoForIntent(
+                android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER),
+                ri,
+            )
+            shadowPm.setApplicationIcon(pkg, ColorDrawable(AndroidColor.MAGENTA))
+        }
+
+        val prefsRepo = com.example.data.LauncherPreferencesRepository(app)
+        prefsRepo.updateSettings { s ->
+            s.copy(
+                favoritePackages = listOf(pkgFav),
+                appsPerRow = 5,
+            )
+        }
+        val fastSettings = prefsRepo.readFastInitialSettings()
+        assertEquals(listOf(pkgFav), fastSettings.favoritePackages)
+        assertEquals(5, fastSettings.appsPerRow)
+
+        val appsRepo = com.example.data.InstalledAppsRepository(app)
+        val liveApps = appsRepo.loadInstalledAppsFast(
+            existingApps = emptyList(),
+            priorityPackages = setOf(pkgFav),
+            forceFullIconLoad = true,
+        )
+        assertTrue(liveApps.any { it.packageName == pkgFav })
+
+        // Fast ON_RESUME diff must reuse existing list reference with zero Binder reloads
+        val onResumeReused = appsRepo.loadInstalledAppsFast(
+            existingApps = liveApps,
+            priorityPackages = setOf(pkgFav),
+            forceFullIconLoad = false,
+        )
+        assertTrue("Expected ON_RESUME diff to reuse exact list instance", onResumeReused === liveApps)
+
+        // Fresh LauncherViewModel (simulating process recreation or boot) must immediately have favorites populated synchronously
+        val freshVm = com.example.ui.LauncherViewModel(app)
+        val immediateState = freshVm.uiState.value
+        assertEquals(listOf(pkgFav), immediateState.settings.favoritePackages)
+        assertTrue(
+            "Expected cached favorite app immediately in initial state",
+            immediateState.favoriteApps.any { it.packageName == pkgFav },
+        )
+    }
+
 }

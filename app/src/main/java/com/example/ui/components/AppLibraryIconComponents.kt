@@ -158,6 +158,20 @@ internal fun extractAppIconVisual(
     )
 }
 
+internal fun prewarmAppIconVisual(app: AppItem, fallbackAccent: Color = PureWhite) {
+    val drawable = app.banner ?: app.icon ?: return
+    extractAppIconVisual(
+        drawable = drawable,
+        fallbackAccent = fallbackAccent,
+        cacheKey = "${app.packageName}:${app.banner != null}",
+    )
+}
+
+internal fun invalidateAppIconVisual(packageName: String) {
+    appIconVisualCache.remove("$packageName:true")
+    appIconVisualCache.remove("$packageName:false")
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppLibraryTileCard(
@@ -191,11 +205,11 @@ fun AppLibraryTileCard(
 
     val accent = settings.accentColor
     val drawable = app.banner ?: app.icon
-    val visual = remember(app.packageName, app.banner != null, accent, drawable) {
+    val visual = remember(app.packageName, app.banner != null, accent, drawable != null) {
         extractAppIconVisual(
             drawable = drawable,
             fallbackAccent = accent,
-            cacheKey = "${app.packageName}:${app.banner != null}:${System.identityHashCode(drawable)}",
+            cacheKey = "${app.packageName}:${app.banner != null}",
         )
     }
     val ambient = visual.ambientColor
