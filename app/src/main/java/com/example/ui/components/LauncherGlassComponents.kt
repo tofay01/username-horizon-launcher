@@ -142,6 +142,38 @@ fun wallpaperDrawableRes(wallpaperId: String): Int? = when (wallpaperId) {
     "city_paris_eiffel" -> R.drawable.img_city_paris_eiffel
     "city_istanbul_sunset" -> R.drawable.img_city_istanbul_sunset
     "anime_sakura_sky" -> R.drawable.img_anime_sakura_sky
+    "anime_samurai_sunset" -> R.drawable.img_anime_samurai_sunset
+    "anime_saiyan_trio" -> R.drawable.img_anime_saiyan_trio
+    "anime_broly_eclipse" -> R.drawable.img_anime_broly_eclipse
+    "anime_konan_wings" -> R.drawable.img_anime_konan_wings
+    "anime_naruto_rasengan" -> R.drawable.img_anime_naruto_rasengan
+    "anime_six_paths_duo" -> R.drawable.img_anime_six_paths_duo
+    "anime_kakashi_chidori" -> R.drawable.img_anime_kakashi_chidori
+    "anime_naruto_sasuke" -> R.drawable.img_anime_naruto_sasuke
+    "anime_ichigo_mugetsu" -> R.drawable.img_anime_ichigo_mugetsu
+    "cinema_iron_man_profile" -> R.drawable.img_cinema_iron_man_profile
+    "cinema_scarlett_portrait" -> R.drawable.img_cinema_scarlett_portrait
+    "cinema_city_of_bones" -> R.drawable.img_cinema_city_of_bones
+    "cinema_clone_commandos" -> R.drawable.img_cinema_clone_commandos
+    "cinema_iron_man_neon" -> R.drawable.img_cinema_iron_man_neon
+    "cinema_jack_sparrow" -> R.drawable.img_cinema_jack_sparrow
+    "cinema_stormtrooper_art" -> R.drawable.img_cinema_stormtrooper_art
+    "cinema_darth_vader" -> R.drawable.img_cinema_darth_vader
+    "cinema_ringwraith_forest" -> R.drawable.img_cinema_ringwraith_forest
+    "cinema_hulk_armor" -> R.drawable.img_cinema_hulk_armor
+    "cinema_thor_storm" -> R.drawable.img_cinema_thor_storm
+    "cinema_dark_knight_sky" -> R.drawable.img_cinema_dark_knight_sky
+    "cinema_joker_street" -> R.drawable.img_cinema_joker_street
+    "cinema_joker_portrait" -> R.drawable.img_cinema_joker_portrait
+    "cinema_black_widow" -> R.drawable.img_cinema_black_widow
+    "cinema_iron_man_mark7" -> R.drawable.img_cinema_iron_man_mark7
+    "cinema_star_trek_v" -> R.drawable.img_cinema_star_trek_v
+    "cinema_kylo_ren" -> R.drawable.img_cinema_kylo_ren
+    "cinema_avengers_ultron" -> R.drawable.img_cinema_avengers_ultron
+    "cinema_endgame_cosmic" -> R.drawable.img_cinema_endgame_cosmic
+    "cinema_endgame_ensemble" -> R.drawable.img_cinema_endgame_ensemble
+    "cinema_doctor_strange" -> R.drawable.img_cinema_doctor_strange
+    "cinema_millennium_falcon" -> R.drawable.img_cinema_millennium_falcon
     else -> null
 }
 

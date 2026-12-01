@@ -490,11 +490,57 @@ class HomeScreenTilesTest {
         composeRule.onNodeWithTag("wallpaper_card_aurora").performScrollTo().assertExists()
         composeRule.onNodeWithTag("wallpaper_section_cinema_art").performScrollTo().assertExists()
         composeRule.onNodeWithTag("wallpaper_card_cinema_projector").performScrollTo().assertExists()
+        val cinemaWallpaperIds = listOf(
+            "cinema_projector",
+            "cobalt_waves",
+            "cinema_iron_man_profile",
+            "cinema_scarlett_portrait",
+            "cinema_city_of_bones",
+            "cinema_clone_commandos",
+            "cinema_iron_man_neon",
+            "cinema_jack_sparrow",
+            "cinema_stormtrooper_art",
+            "cinema_darth_vader",
+            "cinema_ringwraith_forest",
+            "cinema_hulk_armor",
+            "cinema_thor_storm",
+            "cinema_dark_knight_sky",
+            "cinema_joker_street",
+            "cinema_joker_portrait",
+            "cinema_black_widow",
+            "cinema_iron_man_mark7",
+            "cinema_star_trek_v",
+            "cinema_kylo_ren",
+            "cinema_avengers_ultron",
+            "cinema_endgame_cosmic",
+            "cinema_endgame_ensemble",
+            "cinema_doctor_strange",
+            "cinema_millennium_falcon",
+        )
+        cinemaWallpaperIds.forEach { cinemaId ->
+            composeRule.onNodeWithTag("wallpaper_card_$cinemaId").performScrollTo().assertExists()
+            assertTrue("Expected drawable resource for $cinemaId", com.example.ui.components.wallpaperDrawableRes(cinemaId) != null)
+        }
         composeRule.onNodeWithTag("wallpaper_section_cities_landmarks").performScrollTo().assertExists()
         composeRule.onNodeWithTag("wallpaper_card_city_paris_eiffel").performScrollTo().assertExists()
         composeRule.onNodeWithTag("wallpaper_card_city_istanbul_sunset").performScrollTo().assertExists()
         composeRule.onNodeWithTag("wallpaper_section_manga_anime").performScrollTo().assertExists()
-        composeRule.onNodeWithTag("wallpaper_card_anime_sakura_sky").performScrollTo().assertExists()
+        val animeWallpaperIds = listOf(
+            "anime_sakura_sky",
+            "anime_samurai_sunset",
+            "anime_saiyan_trio",
+            "anime_broly_eclipse",
+            "anime_konan_wings",
+            "anime_naruto_rasengan",
+            "anime_six_paths_duo",
+            "anime_kakashi_chidori",
+            "anime_naruto_sasuke",
+            "anime_ichigo_mugetsu",
+        )
+        animeWallpaperIds.forEach { animeId ->
+            composeRule.onNodeWithTag("wallpaper_card_$animeId").performScrollTo().assertExists()
+            assertTrue("Expected drawable resource for $animeId", com.example.ui.components.wallpaperDrawableRes(animeId) != null)
+        }
     }
 
     @OptIn(ExperimentalTestApi::class)

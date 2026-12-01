@@ -70,12 +70,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.R
 import com.example.model.AppIconShape
 import com.example.model.AppIconSize
@@ -232,6 +235,236 @@ fun ThemeAndWallpaperScreen(
                 drawableRes = R.drawable.img_wallpaper_cobalt_waves,
                 category = WallpaperCategory.CINEMA_ART,
             ),
+            BuiltInWallpaper(
+                id = "cinema_iron_man_profile",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "آيرون مان · التصميم الكلاسيكي"
+                    LauncherLanguage.FR -> "Iron Man · Profil Iconique"
+                    LauncherLanguage.EN -> "Iron Man · Iconic Profile"
+                },
+                drawableRes = R.drawable.img_cinema_iron_man_profile,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_scarlett_portrait",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "سكارليت جوهانسون · بورتريه"
+                    LauncherLanguage.FR -> "Scarlett Johansson · Portrait"
+                    LauncherLanguage.EN -> "Scarlett Johansson · Portrait"
+                },
+                drawableRes = R.drawable.img_cinema_scarlett_portrait,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_city_of_bones",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "مدينة العظام · الفانتازيا"
+                    LauncherLanguage.FR -> "La Cité des Ténèbres"
+                    LauncherLanguage.EN -> "The Mortal Instruments"
+                },
+                drawableRes = R.drawable.img_cinema_city_of_bones,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_clone_commandos",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "حرب النجوم · فرقة الكوماندوز"
+                    LauncherLanguage.FR -> "Star Wars · Clone Commandos"
+                    LauncherLanguage.EN -> "Star Wars · Clone Commandos"
+                },
+                drawableRes = R.drawable.img_cinema_clone_commandos,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_iron_man_neon",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "آيرون مان · درع النيون"
+                    LauncherLanguage.FR -> "Iron Man · Armure Néon"
+                    LauncherLanguage.EN -> "Iron Man · Neon Armor"
+                },
+                drawableRes = R.drawable.img_cinema_iron_man_neon,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_jack_sparrow",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "قراصنة الكاريبي · جاك سبارو"
+                    LauncherLanguage.FR -> "Pirates des Caraïbes · Jack Sparrow"
+                    LauncherLanguage.EN -> "Pirates · Jack Sparrow"
+                },
+                drawableRes = R.drawable.img_cinema_jack_sparrow,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_stormtrooper_art",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "حرب النجوم · ستورم تروبر"
+                    LauncherLanguage.FR -> "Star Wars · Stormtrooper Art"
+                    LauncherLanguage.EN -> "Star Wars · Stormtrooper Art"
+                },
+                drawableRes = R.drawable.img_cinema_stormtrooper_art,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_darth_vader",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "حرب النجوم · دارث فيدر"
+                    LauncherLanguage.FR -> "Star Wars · Dark Vador"
+                    LauncherLanguage.EN -> "Star Wars · Darth Vader"
+                },
+                drawableRes = R.drawable.img_cinema_darth_vader,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_ringwraith_forest",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "سيد الخواتم · شبح الخاتم"
+                    LauncherLanguage.FR -> "Le Seigneur des Anneaux"
+                    LauncherLanguage.EN -> "Lord of the Rings · Ringwraith"
+                },
+                drawableRes = R.drawable.img_cinema_ringwraith_forest,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_hulk_armor",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · هالك"
+                    LauncherLanguage.FR -> "Avengers · Hulk"
+                    LauncherLanguage.EN -> "Avengers · Hulk"
+                },
+                drawableRes = R.drawable.img_cinema_hulk_armor,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_thor_storm",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · ثور والعاصفة"
+                    LauncherLanguage.FR -> "Avengers · Thor & Tempête"
+                    LauncherLanguage.EN -> "Avengers · Thor"
+                },
+                drawableRes = R.drawable.img_cinema_thor_storm,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_dark_knight_sky",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "فارس الظلام · باتمان"
+                    LauncherLanguage.FR -> "The Dark Knight · Batman"
+                    LauncherLanguage.EN -> "The Dark Knight · Batman"
+                },
+                drawableRes = R.drawable.img_cinema_dark_knight_sky,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_joker_street",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "فارس الظلام · الجوكر"
+                    LauncherLanguage.FR -> "The Dark Knight · Le Joker"
+                    LauncherLanguage.EN -> "The Dark Knight · Joker"
+                },
+                drawableRes = R.drawable.img_cinema_joker_street,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_joker_portrait",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "الجوكر · بورتريه سينمائي"
+                    LauncherLanguage.FR -> "Joker · Portrait Cinéma"
+                    LauncherLanguage.EN -> "Joker · Cinema Portrait"
+                },
+                drawableRes = R.drawable.img_cinema_joker_portrait,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_black_widow",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · الأرملة السوداء"
+                    LauncherLanguage.FR -> "Avengers · Black Widow"
+                    LauncherLanguage.EN -> "Avengers · Black Widow"
+                },
+                drawableRes = R.drawable.img_cinema_black_widow,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_iron_man_mark7",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "آيرون مان · مارك 7"
+                    LauncherLanguage.FR -> "Iron Man · Mark VII"
+                    LauncherLanguage.EN -> "Iron Man · Mark VII"
+                },
+                drawableRes = R.drawable.img_cinema_iron_man_mark7,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_star_trek_v",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "ستار تريك · الحدود الأخيرة"
+                    LauncherLanguage.FR -> "Star Trek V · L'Ultime Frontière"
+                    LauncherLanguage.EN -> "Star Trek V · Final Frontier"
+                },
+                drawableRes = R.drawable.img_cinema_star_trek_v,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_kylo_ren",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "حرب النجوم · كايلو رين"
+                    LauncherLanguage.FR -> "Star Wars · Kylo Ren"
+                    LauncherLanguage.EN -> "Star Wars · Kylo Ren"
+                },
+                drawableRes = R.drawable.img_cinema_kylo_ren,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_avengers_ultron",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · عصر ألترون"
+                    LauncherLanguage.FR -> "Avengers · L'Ère d'Ultron"
+                    LauncherLanguage.EN -> "Avengers · Age of Ultron"
+                },
+                drawableRes = R.drawable.img_cinema_avengers_ultron,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_endgame_cosmic",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · نهاية اللعبة (الكوني)"
+                    LauncherLanguage.FR -> "Avengers · Endgame Cosmique"
+                    LauncherLanguage.EN -> "Avengers · Endgame Cosmic"
+                },
+                drawableRes = R.drawable.img_cinema_endgame_cosmic,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_endgame_ensemble",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "المنتقمون · نهاية اللعبة (الفريق)"
+                    LauncherLanguage.FR -> "Avengers · Endgame Équipe"
+                    LauncherLanguage.EN -> "Avengers · Endgame Ensemble"
+                },
+                drawableRes = R.drawable.img_cinema_endgame_ensemble,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_doctor_strange",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "دكتور سترينج · الفنون الغامضة"
+                    LauncherLanguage.FR -> "Doctor Strange · Arts Mystiques"
+                    LauncherLanguage.EN -> "Doctor Strange"
+                },
+                drawableRes = R.drawable.img_cinema_doctor_strange,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
+            BuiltInWallpaper(
+                id = "cinema_millennium_falcon",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "حرب النجوم · ميلينيوم فالكون"
+                    LauncherLanguage.FR -> "Star Wars · Faucon Millenium"
+                    LauncherLanguage.EN -> "Star Wars · Millennium Falcon"
+                },
+                drawableRes = R.drawable.img_cinema_millennium_falcon,
+                category = WallpaperCategory.CINEMA_ART,
+            ),
         )
         val cities = listOf(
             BuiltInWallpaper(
@@ -264,6 +497,96 @@ fun ThemeAndWallpaperScreen(
                     LauncherLanguage.EN -> "Sakura Anime Sky"
                 },
                 drawableRes = R.drawable.img_anime_sakura_sky,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_samurai_sunset",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "الساموراي والغروب"
+                    LauncherLanguage.FR -> "Samouraï & Soleil Rouge"
+                    LauncherLanguage.EN -> "Samurai & Crimson Sun"
+                },
+                drawableRes = R.drawable.img_anime_samurai_sunset,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_saiyan_trio",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "سوبر سايان 3 · الثلاثي"
+                    LauncherLanguage.FR -> "Super Saiyan 3 · Trio"
+                    LauncherLanguage.EN -> "Super Saiyan 3 · Trio"
+                },
+                drawableRes = R.drawable.img_anime_saiyan_trio,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_broly_eclipse",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "برولي · الكسوف الأسطوري"
+                    LauncherLanguage.FR -> "Broly · Éclipse Légendaire"
+                    LauncherLanguage.EN -> "Broly · Legendary Eclipse"
+                },
+                drawableRes = R.drawable.img_anime_broly_eclipse,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_konan_wings",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "كونان · أجنحة الورق"
+                    LauncherLanguage.FR -> "Konan · Ailes de Papier"
+                    LauncherLanguage.EN -> "Konan · Paper Angel"
+                },
+                drawableRes = R.drawable.img_anime_konan_wings,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_naruto_rasengan",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "ناروتو · راسينغان"
+                    LauncherLanguage.FR -> "Naruto · Rasengan"
+                    LauncherLanguage.EN -> "Naruto · Rasengan"
+                },
+                drawableRes = R.drawable.img_anime_naruto_rasengan,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_six_paths_duo",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "مادارا وأوبيتو · المسارات الستة"
+                    LauncherLanguage.FR -> "Madara & Obito · Six Chemins"
+                    LauncherLanguage.EN -> "Madara & Obito · Six Paths"
+                },
+                drawableRes = R.drawable.img_anime_six_paths_duo,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_kakashi_chidori",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "كاكاشي · تشيدوري"
+                    LauncherLanguage.FR -> "Kakashi · Chidori"
+                    LauncherLanguage.EN -> "Kakashi · Chidori"
+                },
+                drawableRes = R.drawable.img_anime_kakashi_chidori,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_naruto_sasuke",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "ناروتو وساسوكي"
+                    LauncherLanguage.FR -> "Naruto & Sasuke"
+                    LauncherLanguage.EN -> "Naruto & Sasuke"
+                },
+                drawableRes = R.drawable.img_anime_naruto_sasuke,
+                category = WallpaperCategory.MANGA_ANIME,
+            ),
+            BuiltInWallpaper(
+                id = "anime_ichigo_mugetsu",
+                title = when (settings.language) {
+                    LauncherLanguage.AR -> "إيتشيغو · القمر القرمزي"
+                    LauncherLanguage.FR -> "Ichigo · Mugetsu Écarlate"
+                    LauncherLanguage.EN -> "Ichigo · Crimson Mugetsu"
+                },
+                drawableRes = R.drawable.img_anime_ichigo_mugetsu,
                 category = WallpaperCategory.MANGA_ANIME,
             ),
         )
@@ -1021,8 +1344,16 @@ private fun BuiltInWallpaperCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (wp.drawableRes != null) {
-                Image(
-                    painter = painterResource(id = wp.drawableRes),
+                val context = LocalContext.current
+                val thumbnailRequest = remember(wp.drawableRes) {
+                    ImageRequest.Builder(context)
+                        .data(wp.drawableRes)
+                        .size(480, 270)
+                        .crossfade(false)
+                        .build()
+                }
+                AsyncImage(
+                    model = thumbnailRequest,
                     contentDescription = wp.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
