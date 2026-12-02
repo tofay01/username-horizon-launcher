@@ -396,6 +396,21 @@ data class CitySearchResult(
             .joinToString(", ")
 }
 
+object InfoCardDefaults {
+    val CARD_COLOR_SWATCHES: List<Long> = listOf(
+        0xFF0A1B3D,
+        0xFF0F2942,
+        0xFF064E3B,
+        0xFF1E3A8A,
+        0xFF4C1D95,
+        0xFF7F1D1D,
+        0xFF78350F,
+        0xFF0F172A,
+        0xFF134E4A,
+        0xFF000000,
+    )
+}
+
 data class LauncherSettings(
     val language: LauncherLanguage = LauncherLanguage.FR,
     val appsPerRow: Int = 7,
@@ -468,8 +483,32 @@ data class LauncherSettings(
     val newsTickerTextColorHex: Long = 0xFFF8FAFC,
     val newsTickerBgColorHex: Long = 0xFF0A1B3D,
     val newsTickerBgAlpha: Float = 0.86f,
+    val weatherCardColorHex: Long = 0L,
+    val weatherCardAlpha: Float = -1f,
+    val prayerCardColorHex: Long = 0L,
+    val prayerCardAlpha: Float = -1f,
+    val calendarCardColorHex: Long = 0L,
+    val calendarCardAlpha: Float = -1f,
 ) {
     val accentColor: Color get() = Color(accentColorHex)
+
+    fun effectiveWeatherCardColor(): Color =
+        Color(if (weatherCardColorHex != 0L) weatherCardColorHex else themePreset.surfaceHex)
+
+    fun effectiveWeatherCardAlpha(): Float =
+        (if (weatherCardAlpha >= 0f) weatherCardAlpha else glassOpacity).coerceIn(0f, 0.95f)
+
+    fun effectivePrayerCardColor(): Color =
+        Color(if (prayerCardColorHex != 0L) prayerCardColorHex else themePreset.surfaceHex)
+
+    fun effectivePrayerCardAlpha(): Float =
+        (if (prayerCardAlpha >= 0f) prayerCardAlpha else glassOpacity).coerceIn(0f, 0.95f)
+
+    fun effectiveCalendarCardColor(): Color =
+        Color(if (calendarCardColorHex != 0L) calendarCardColorHex else themePreset.surfaceHex)
+
+    fun effectiveCalendarCardAlpha(): Float =
+        (if (calendarCardAlpha >= 0f) calendarCardAlpha else glassOpacity).coerceIn(0f, 0.95f)
 }
 
 enum class LauncherDestination {

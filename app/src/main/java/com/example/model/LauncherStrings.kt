@@ -1,6 +1,19 @@
 package com.example.model
 
-data class LocalizedStrings(
+data class InfoCardsStrings(
+    val styleTitle: String,
+    val targetAll: String,
+    val targetWeather: String,
+    val targetPrayer: String,
+    val targetCalendar: String,
+    val bgColorTitle: String,
+    val followThemeColor: String,
+    val opacityTitle: String,
+    val opacityHint: String,
+    val resetDefaultBtn: String,
+)
+
+class LocalizedStrings(
     val settingsButton: String,
     val greetingMorning: String,
     val greetingAfternoon: String,
@@ -238,11 +251,23 @@ data class LocalizedStrings(
     val newsBgColorTitle: String,
     val newsBgOpacityTitle: String,
     val newsPreviewLabel: String,
-)
+    private val infoCards: InfoCardsStrings,
+) {
+    val infoCardsStyleTitle: String get() = infoCards.styleTitle
+    val infoCardsTargetAll: String get() = infoCards.targetAll
+    val infoCardsTargetWeather: String get() = infoCards.targetWeather
+    val infoCardsTargetPrayer: String get() = infoCards.targetPrayer
+    val infoCardsTargetCalendar: String get() = infoCards.targetCalendar
+    val infoCardsBgColorTitle: String get() = infoCards.bgColorTitle
+    val infoCardsFollowThemeColor: String get() = infoCards.followThemeColor
+    val infoCardsOpacityTitle: String get() = infoCards.opacityTitle
+    val infoCardsOpacityHint: String get() = infoCards.opacityHint
+    val infoCardsResetDefaultBtn: String get() = infoCards.resetDefaultBtn
+}
 
 object LauncherStrings {
-    fun get(language: LauncherLanguage): LocalizedStrings = when (language) {
-        LauncherLanguage.FR -> LocalizedStrings(
+    private val FR_STRINGS: LocalizedStrings by lazy {
+        LocalizedStrings(
             settingsButton = "Paramètres",
             greetingMorning = "BONJOUR",
             greetingAfternoon = "BON APRÈS-MIDI",
@@ -480,9 +505,23 @@ object LauncherStrings {
             newsBgColorTitle = "Couleur de fond du bandeau",
             newsBgOpacityTitle = "Opacité de l'arrière-plan",
             newsPreviewLabel = "Aperçu en direct",
+            infoCards = InfoCardsStrings(
+                styleTitle = "Couleurs & transparence (Météo, Adhan, Calendrier)",
+                targetAll = "Toutes",
+                targetWeather = "Météo",
+                targetPrayer = "Adhan",
+                targetCalendar = "Calendrier",
+                bgColorTitle = "Couleur de la carte",
+                followThemeColor = "Thème",
+                opacityTitle = "Opacité / transparence",
+                opacityHint = "Appuyez sur − pour plus de transparence (0%) ou + pour opacifier (95%)",
+                resetDefaultBtn = "Réinitialiser",
+            ),
         )
+    }
 
-        LauncherLanguage.AR -> LocalizedStrings(
+    private val AR_STRINGS: LocalizedStrings by lazy {
+        LocalizedStrings(
             settingsButton = "الإعدادات",
             greetingMorning = "صباح الخير",
             greetingAfternoon = "مساء الخير",
@@ -720,9 +759,23 @@ object LauncherStrings {
             newsBgColorTitle = "لون خلفية الشريط",
             newsBgOpacityTitle = "شفافية خلفية الشريط",
             newsPreviewLabel = "معاينة مباشرة للشريط",
+            infoCards = InfoCardsStrings(
+                styleTitle = "ألوان وشفافية البطاقات (الطقس، الأذان، الرزنامة)",
+                targetAll = "الكل",
+                targetWeather = "الطقس",
+                targetPrayer = "الأذان",
+                targetCalendar = "الرزنامة",
+                bgColorTitle = "لون البطاقة",
+                followThemeColor = "لون الثيم",
+                opacityTitle = "مستوى الشفافية",
+                opacityHint = "اضغط − لزيادة الشفافية (0%) أو + للتعتيم (95%)",
+                resetDefaultBtn = "إعادة للافتراضي",
+            ),
         )
+    }
 
-        LauncherLanguage.EN -> LocalizedStrings(
+    private val EN_STRINGS: LocalizedStrings by lazy {
+        LocalizedStrings(
             settingsButton = "Settings",
             greetingMorning = "GOOD MORNING",
             greetingAfternoon = "GOOD AFTERNOON",
@@ -960,7 +1013,25 @@ object LauncherStrings {
             newsBgColorTitle = "Ticker bar background color",
             newsBgOpacityTitle = "Bar background opacity",
             newsPreviewLabel = "Live Ticker Preview",
+            infoCards = InfoCardsStrings(
+                styleTitle = "Card colors & transparency (Weather, Adhan, Calendar)",
+                targetAll = "All",
+                targetWeather = "Weather",
+                targetPrayer = "Adhan",
+                targetCalendar = "Calendar",
+                bgColorTitle = "Card color",
+                followThemeColor = "Theme",
+                opacityTitle = "Card opacity / transparency",
+                opacityHint = "Press − for more transparency (0%) or + for darker (95%)",
+                resetDefaultBtn = "Reset default",
+            ),
         )
+    }
+
+    fun get(language: LauncherLanguage): LocalizedStrings = when (language) {
+        LauncherLanguage.FR -> FR_STRINGS
+        LauncherLanguage.AR -> AR_STRINGS
+        LauncherLanguage.EN -> EN_STRINGS
     }
 
     fun gestureLabel(type: GestureType, language: LauncherLanguage): String = when (language) {

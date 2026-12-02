@@ -80,6 +80,7 @@ import com.example.ui.components.DockSizeStepperCard
 import com.example.ui.components.GlassSegmentedSelector
 import com.example.ui.components.GlassSettingCardRow
 import com.example.ui.components.GlassToggleRow
+import com.example.ui.components.InfoCardsStyleControlCard
 import com.example.ui.components.TvFocusableSurface
 import com.example.ui.components.TvNewsTickerBar
 import com.example.ui.components.newsCategoryBadgeBg
@@ -552,6 +553,13 @@ fun LauncherSettingsScreen(
                 accentColor = accent,
                 onCheckedChange = { checked -> onUpdateSettings { it.copy(showWeatherWidget = checked) } },
                 testTag = "settings_toggle_weather_widget",
+            )
+
+            InfoCardsStyleControlCard(
+                settings = settings,
+                strings = strings,
+                accentColor = accent,
+                onUpdateSettings = onUpdateSettings,
             )
 
             // TV News Ticker Bar customization

@@ -628,22 +628,17 @@ fun HomeScreen(
                 modifier = rootColumnModifier,
                 verticalArrangement = Arrangement.Top,
             ) {
-                // TOP ROW: Greeting Pill + Language Circle on LEFT, Unified Taskbar Pill on RIGHT
+                // TOP ROW: Greeting Pill on LEFT, Extended Unified Taskbar Pill (AI + Radio + Language + Network + Search + Settings) reaching Greeting Pill
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 8.dp else 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .padding(end = 8.dp)
-                                .testTag("home_greeting_lang_header"),
-                        ) {
-                            if (settings.showGreeting) {
+                        if (settings.showGreeting) {
+                            Box(
+                                modifier = Modifier.testTag("home_greeting_lang_header"),
+                            ) {
                                 OrbitGreetingPill(
                                     text = state.greetingText,
                                     surfaceHex = settings.themePreset.surfaceHex,
@@ -654,16 +649,6 @@ fun HomeScreen(
                                     rimColor = accent,
                                 )
                             }
-                            OrbitLanguageCycleButton(
-                                language = settings.language,
-                                surfaceHex = settings.themePreset.surfaceHex,
-                                glassAlpha = pillGlassAlpha,
-                                accent = accent,
-                                contentDescription = strings.languageSwitchLabel,
-                                isCompact = isCompactWidth,
-                                onClick = onCycleLanguage,
-                                rimColor = accent,
-                            )
                         }
 
                         HorizontalAiToolsBar(
@@ -679,9 +664,11 @@ fun HomeScreen(
                                 showRadioDialog = true
                             },
                             onRadioPlayPauseClick = onToggleRadioPlayPause,
+                            onCycleLanguage = onCycleLanguage,
                             onOpenNetworkSettings = onOpenNetworkSettings,
                             onSearchClick = { onNavigate(LauncherDestination.SEARCH_APPS) },
                             onSettingsClick = { onNavigate(LauncherDestination.SETTINGS_MENU) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -1218,16 +1205,23 @@ private fun WeatherWidgetCard(
         }
     }
 
+    val cardColor = settings.effectiveWeatherCardColor()
+    val cardAlpha = settings.effectiveWeatherCardAlpha()
+    val cardRimColor = if (settings.weatherCardColorHex != 0L) {
+        androidx.compose.ui.graphics.lerp(cardColor, PureWhite, 0.35f)
+    } else {
+        accent
+    }
     OrbitContouredCardSurface(
         onClick = onClick,
         accentColor = accent,
-        surfaceColor = Color(settings.themePreset.surfaceHex),
-        glassAlpha = glassAlpha,
+        surfaceColor = cardColor,
+        glassAlpha = cardAlpha,
         cutoutDepth = if (isCompact) 12.dp else 26.dp,
         cornerRadius = 18.dp,
         isLeftPrayerShape = false,
         modifier = modifier,
-        rimAccentColor = accent,
+        rimAccentColor = cardRimColor,
     ) { isFocused ->
         Column(
             modifier = Modifier
@@ -1445,17 +1439,23 @@ private fun PrayerWidgetCard(
         }
     }
 
-    val glassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
+    val cardColor = settings.effectivePrayerCardColor()
+    val cardAlpha = settings.effectivePrayerCardAlpha()
+    val cardRimColor = if (settings.prayerCardColorHex != 0L) {
+        androidx.compose.ui.graphics.lerp(cardColor, PureWhite, 0.35f)
+    } else {
+        accent
+    }
     OrbitContouredCardSurface(
         onClick = onClick,
         accentColor = accent,
-        surfaceColor = Color(settings.themePreset.surfaceHex),
-        glassAlpha = glassAlpha,
+        surfaceColor = cardColor,
+        glassAlpha = cardAlpha,
         cutoutDepth = if (isCompact) 12.dp else 26.dp,
         cornerRadius = 18.dp,
         isLeftPrayerShape = true,
         modifier = modifier,
-        rimAccentColor = accent,
+        rimAccentColor = cardRimColor,
     ) { isFocused ->
         Column(
             horizontalAlignment = Alignment.Start,
@@ -1588,17 +1588,23 @@ private fun CalendarWidgetCard(
         )
     }
 
-    val glassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
+    val cardColor = settings.effectiveCalendarCardColor()
+    val cardAlpha = settings.effectiveCalendarCardAlpha()
+    val cardRimColor = if (settings.calendarCardColorHex != 0L) {
+        androidx.compose.ui.graphics.lerp(cardColor, PureWhite, 0.35f)
+    } else {
+        accent
+    }
     OrbitContouredCardSurface(
         onClick = onClick,
         accentColor = accent,
-        surfaceColor = Color(settings.themePreset.surfaceHex),
-        glassAlpha = glassAlpha,
+        surfaceColor = cardColor,
+        glassAlpha = cardAlpha,
         cutoutDepth = if (isCompact) 12.dp else 26.dp,
         cornerRadius = 18.dp,
         isLeftPrayerShape = true,
         modifier = modifier,
-        rimAccentColor = accent,
+        rimAccentColor = cardRimColor,
     ) { isFocused ->
         Column(
             horizontalAlignment = Alignment.Start,
@@ -1743,6 +1749,7 @@ private fun HorizontalAiToolsBar(
     onLongPressTool: (String) -> Unit,
     onRadioClick: () -> Unit,
     onRadioPlayPauseClick: () -> Unit,
+    onCycleLanguage: () -> Unit,
     onOpenNetworkSettings: () -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -1780,226 +1787,252 @@ private fun HorizontalAiToolsBar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 5.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 5.dp else 8.dp),
             modifier = Modifier
+                .fillMaxWidth()
                 .height(barHeight)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = if (isCompact) 7.dp else 8.dp),
+                .padding(horizontal = if (isCompact) 7.dp else 10.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.AutoAwesome,
-                contentDescription = strings.aiToolsTitle,
-                tint = accent,
-                modifier = Modifier.size(if (isCompact) 14.dp else 16.dp),
-            )
-
-            visibleShortcuts.forEach { storageKey ->
-                AiBarShortcutButton(
-                    storageKey = storageKey,
-                    allApps = state.allApps,
-                    accent = accent,
-                    sizeDp = itemSize,
-                    onClick = { onLaunchTool(storageKey) },
-                    onLongClick = { onLongPressTool(storageKey) },
-                )
-            }
-
-            TvFocusableSurface(
-                onClick = onAddClick,
-                accentColor = accent,
-                shape = CircleShape,
-                baseColor = accent.copy(alpha = 0.22f),
-                focusedColor = accent.copy(alpha = 0.55f),
-                baseBorderColor = accent.copy(alpha = 0.55f),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 5.dp else 6.dp),
                 modifier = Modifier
-                    .size(itemSize)
-                    .testTag("ai_bar_add_btn"),
-            ) { isFocused ->
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = strings.addAiToolAction,
-                        tint = if (isFocused) PureWhite else PureWhite.copy(alpha = 0.94f),
-                        modifier = Modifier.size(iconGlyphSize),
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = strings.aiToolsTitle,
+                    tint = accent,
+                    modifier = Modifier.size(if (isCompact) 14.dp else 16.dp),
+                )
+
+                visibleShortcuts.forEach { storageKey ->
+                    AiBarShortcutButton(
+                        storageKey = storageKey,
+                        allApps = state.allApps,
+                        accent = accent,
+                        sizeDp = itemSize,
+                        onClick = { onLaunchTool(storageKey) },
+                        onLongClick = { onLongPressTool(storageKey) },
                     )
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(if (isCompact) 16.dp else 18.dp)
-                    .background(PureWhite.copy(alpha = 0.22f))
-            )
-
-            // Local Radio station picker / live equalizer pill inside top AI taskbar
-            val showExpandedRadioChip = isRadioActive && !isCompact && activeStationName.isNotBlank()
-            TvFocusableSurface(
-                onClick = onRadioClick,
-                accentColor = if (isRadioPlaying) EmeraldGlow else accent,
-                shape = if (showExpandedRadioChip) RoundedCornerShape(18.dp) else CircleShape,
-                baseColor = when {
-                    isRadioPlaying -> EmeraldGlow.copy(alpha = 0.24f)
-                    isRadioBuffering -> accent.copy(alpha = 0.30f)
-                    else -> surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f))
-                },
-                focusedColor = accent.copy(alpha = 0.55f),
-                baseBorderColor = if (isRadioPlaying) EmeraldGlow.copy(alpha = 0.78f) else accent.copy(alpha = 0.52f),
-                modifier = if (showExpandedRadioChip) {
-                    Modifier
-                        .height(itemSize)
-                        .testTag("top_radio_button")
-                } else {
-                    Modifier
-                        .size(itemSize)
-                        .testTag("top_radio_button")
-                },
-            ) { isFocused ->
-                val radioTint = when {
-                    isFocused -> PureWhite
-                    isRadioPlaying -> EmeraldGlow
-                    isRadioBuffering -> accent
-                    else -> PureWhite
-                }
-                if (showExpandedRadioChip) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = strings.radioTitle,
-                            tint = radioTint,
-                            modifier = Modifier.size(iconGlyphSize),
-                        )
-                        Text(
-                            text = activeStationName,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.5.sp,
-                            ),
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 96.dp),
-                        )
-                    }
-                } else {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            imageVector = if (isRadioActive) Icons.Rounded.GraphicEq else Icons.Rounded.Radio,
-                            contentDescription = strings.radioTitle,
-                            tint = radioTint,
-                            modifier = Modifier.size(iconGlyphSize),
-                        )
-                    }
-                }
-            }
-
-            if (isRadioActive || state.activeRadioStation != null) {
                 TvFocusableSurface(
-                    onClick = onRadioPlayPauseClick,
-                    accentColor = if (isRadioActive) Color(0xFFEF4444) else EmeraldGlow,
+                    onClick = onAddClick,
+                    accentColor = accent,
                     shape = CircleShape,
-                    baseColor = if (isRadioActive) {
-                        Color(0xFFEF4444).copy(alpha = 0.28f)
-                    } else {
-                        EmeraldGlow.copy(alpha = 0.20f)
-                    },
-                    focusedColor = if (isRadioActive) Color(0xFFDC2626) else EmeraldGlow.copy(alpha = 0.65f),
-                    baseBorderColor = if (isRadioActive) {
-                        Color(0xFFFCA5A5).copy(alpha = 0.72f)
-                    } else {
-                        EmeraldGlow.copy(alpha = 0.55f)
-                    },
+                    baseColor = accent.copy(alpha = 0.22f),
+                    focusedColor = accent.copy(alpha = 0.55f),
+                    baseBorderColor = accent.copy(alpha = 0.55f),
                     modifier = Modifier
                         .size(itemSize)
-                        .testTag("top_radio_play_toggle"),
+                        .testTag("ai_bar_add_btn"),
+                ) { isFocused ->
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = strings.addAiToolAction,
+                            tint = if (isFocused) PureWhite else PureWhite.copy(alpha = 0.94f),
+                            modifier = Modifier.size(iconGlyphSize),
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(if (isCompact) 16.dp else 18.dp)
+                        .background(PureWhite.copy(alpha = 0.22f))
+                )
+
+                // Local Radio station picker / live equalizer pill inside top AI taskbar
+                val showExpandedRadioChip = isRadioActive && !isCompact && activeStationName.isNotBlank()
+                TvFocusableSurface(
+                    onClick = onRadioClick,
+                    accentColor = if (isRadioPlaying) EmeraldGlow else accent,
+                    shape = if (showExpandedRadioChip) RoundedCornerShape(18.dp) else CircleShape,
+                    baseColor = when {
+                        isRadioPlaying -> EmeraldGlow.copy(alpha = 0.24f)
+                        isRadioBuffering -> accent.copy(alpha = 0.30f)
+                        else -> surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f))
+                    },
+                    focusedColor = accent.copy(alpha = 0.55f),
+                    baseBorderColor = if (isRadioPlaying) EmeraldGlow.copy(alpha = 0.78f) else accent.copy(alpha = 0.52f),
+                    modifier = if (showExpandedRadioChip) {
+                        Modifier
+                            .height(itemSize)
+                            .testTag("top_radio_button")
+                    } else {
+                        Modifier
+                            .size(itemSize)
+                            .testTag("top_radio_button")
+                    },
+                ) { isFocused ->
+                    val radioTint = when {
+                        isFocused -> PureWhite
+                        isRadioPlaying -> EmeraldGlow
+                        isRadioBuffering -> accent
+                        else -> PureWhite
+                    }
+                    if (showExpandedRadioChip) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.GraphicEq,
+                                contentDescription = strings.radioTitle,
+                                tint = radioTint,
+                                modifier = Modifier.size(iconGlyphSize),
+                            )
+                            Text(
+                                text = activeStationName,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.5.sp,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 96.dp),
+                            )
+                        }
+                    } else {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Icon(
+                                imageVector = if (isRadioActive) Icons.Rounded.GraphicEq else Icons.Rounded.Radio,
+                                contentDescription = strings.radioTitle,
+                                tint = radioTint,
+                                modifier = Modifier.size(iconGlyphSize),
+                            )
+                        }
+                    }
+                }
+
+                if (isRadioActive || state.activeRadioStation != null) {
+                    TvFocusableSurface(
+                        onClick = onRadioPlayPauseClick,
+                        accentColor = if (isRadioActive) Color(0xFFEF4444) else EmeraldGlow,
+                        shape = CircleShape,
+                        baseColor = if (isRadioActive) {
+                            Color(0xFFEF4444).copy(alpha = 0.28f)
+                        } else {
+                            EmeraldGlow.copy(alpha = 0.20f)
+                        },
+                        focusedColor = if (isRadioActive) Color(0xFFDC2626) else EmeraldGlow.copy(alpha = 0.65f),
+                        baseBorderColor = if (isRadioActive) {
+                            Color(0xFFFCA5A5).copy(alpha = 0.72f)
+                        } else {
+                            EmeraldGlow.copy(alpha = 0.55f)
+                        },
+                        modifier = Modifier
+                            .size(itemSize)
+                            .testTag("top_radio_play_toggle"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Icon(
+                                imageVector = if (isRadioActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isRadioActive) strings.radioStopAction else strings.radioPlayAction,
+                                tint = PureWhite,
+                                modifier = Modifier.size(iconGlyphSize),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 5.dp else 6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(if (isCompact) 16.dp else 18.dp)
+                        .background(PureWhite.copy(alpha = 0.22f))
+                )
+
+                // Circular Language switcher button inside unified top taskbar
+                OrbitLanguageCycleButton(
+                    language = settings.language,
+                    surfaceHex = settings.themePreset.surfaceHex,
+                    glassAlpha = glassAlpha,
+                    accent = accent,
+                    contentDescription = strings.languageSwitchLabel,
+                    isCompact = isCompact,
+                    onClick = onCycleLanguage,
+                    rimColor = accent,
+                    circleSize = itemSize,
+                )
+
+                // Circular Wi-Fi / Ethernet icon inside unified top taskbar
+                TvFocusableSurface(
+                    onClick = onOpenNetworkSettings,
+                    accentColor = accent,
+                    shape = CircleShape,
+                    baseColor = Color(0xFFEAF2FF).copy(alpha = (glassAlpha * 0.85f).coerceIn(0.16f, 0.85f)),
+                    focusedColor = accent,
+                    baseBorderColor = accent.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .size(itemSize)
+                        .testTag("top_network_pill"),
+                ) { isFocused ->
+                    val netTint = if (isFocused || glassAlpha < 0.42f) PureWhite else DeepSpaceBlack
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = netIcon,
+                            contentDescription = state.networkStatus.label,
+                            tint = netTint,
+                            modifier = Modifier.size(iconGlyphSize),
+                        )
+                    }
+                }
+
+                // Circular Search button inside unified top taskbar
+                TvFocusableSurface(
+                    onClick = onSearchClick,
+                    accentColor = accent,
+                    shape = CircleShape,
+                    baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
+                    focusedColor = accent.copy(alpha = 0.50f),
+                    baseBorderColor = accent.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .size(itemSize)
+                        .testTag("top_search_button"),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
-                            imageVector = if (isRadioActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                            contentDescription = if (isRadioActive) strings.radioStopAction else strings.radioPlayAction,
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = strings.menuSearchApps,
                             tint = PureWhite,
                             modifier = Modifier.size(iconGlyphSize),
                         )
                     }
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(if (isCompact) 16.dp else 18.dp)
-                    .background(PureWhite.copy(alpha = 0.22f))
-            )
-
-            // Circular Wi-Fi / Ethernet icon inside unified top taskbar
-            TvFocusableSurface(
-                onClick = onOpenNetworkSettings,
-                accentColor = accent,
-                shape = CircleShape,
-                baseColor = Color(0xFFEAF2FF).copy(alpha = (glassAlpha * 0.85f).coerceIn(0.16f, 0.85f)),
-                focusedColor = accent,
-                baseBorderColor = accent.copy(alpha = 0.45f),
-                modifier = Modifier
-                    .size(itemSize)
-                    .testTag("top_network_pill"),
-            ) { isFocused ->
-                val netTint = if (isFocused || glassAlpha < 0.42f) PureWhite else DeepSpaceBlack
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = netIcon,
-                        contentDescription = state.networkStatus.label,
-                        tint = netTint,
-                        modifier = Modifier.size(iconGlyphSize),
-                    )
-                }
-            }
-
-            // Circular Search button inside unified top taskbar
-            TvFocusableSurface(
-                onClick = onSearchClick,
-                accentColor = accent,
-                shape = CircleShape,
-                baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
-                focusedColor = accent.copy(alpha = 0.50f),
-                baseBorderColor = accent.copy(alpha = 0.45f),
-                modifier = Modifier
-                    .size(itemSize)
-                    .testTag("top_search_button"),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = strings.menuSearchApps,
-                        tint = PureWhite,
-                        modifier = Modifier.size(iconGlyphSize),
-                    )
-                }
-            }
-
-            // Circular gear Settings icon inside unified top taskbar (no text label)
-            TvFocusableSurface(
-                onClick = onSettingsClick,
-                accentColor = accent,
-                shape = CircleShape,
-                baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
-                focusedColor = accent.copy(alpha = 0.50f),
-                baseBorderColor = accent.copy(alpha = 0.45f),
-                focusRequester = settingsFocusRequester,
-                modifier = Modifier
-                    .size(itemSize)
-                    .testTag("top_settings_button"),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = strings.settingsButton,
-                        tint = PureWhite,
-                        modifier = Modifier.size(iconGlyphSize),
-                    )
+                // Circular gear Settings icon inside unified top taskbar (no text label)
+                TvFocusableSurface(
+                    onClick = onSettingsClick,
+                    accentColor = accent,
+                    shape = CircleShape,
+                    baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
+                    focusedColor = accent.copy(alpha = 0.50f),
+                    baseBorderColor = accent.copy(alpha = 0.45f),
+                    focusRequester = settingsFocusRequester,
+                    modifier = Modifier
+                        .size(itemSize)
+                        .testTag("top_settings_button"),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = strings.settingsButton,
+                            tint = PureWhite,
+                            modifier = Modifier.size(iconGlyphSize),
+                        )
+                    }
                 }
             }
         }

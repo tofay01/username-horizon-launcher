@@ -1425,10 +1425,20 @@ class HomeScreenTilesTest {
         val langBtn = composeRule.onNodeWithTag("home_language_cycle_button")
         langBtn.assertIsDisplayed()
         val langBounds = langBtn.fetchSemanticsNode().boundsInRoot
+        val aiBarBounds = composeRule.onNodeWithTag("home_ai_tools_bar").fetchSemanticsNode().boundsInRoot
         val greetingBounds = composeRule.onNodeWithTag("home_greeting_lang_header").fetchSemanticsNode().boundsInRoot
+        val netPillBounds = composeRule.onNodeWithTag("top_network_pill").fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "Expected language circle button inside top-left greeting header",
-            langBounds.top >= greetingBounds.top - 2f && langBounds.bottom <= greetingBounds.bottom + 2f,
+            "Expected top bar (${aiBarBounds.left}) extended up to greeting (${greetingBounds.right})",
+            aiBarBounds.left >= greetingBounds.right - 2f && (aiBarBounds.left - greetingBounds.right) <= 24f,
+        )
+        assertTrue(
+            "Expected language circle button inside unified top bar (lang=$langBounds, bar=$aiBarBounds)",
+            langBounds.left >= aiBarBounds.left - 1f &&
+                langBounds.right <= aiBarBounds.right + 1f &&
+                langBounds.top >= aiBarBounds.top - 1f &&
+                langBounds.bottom <= aiBarBounds.bottom + 1f &&
+                langBounds.right <= netPillBounds.left + 1f,
         )
         assertTrue(
             "Expected circular language button (width=${langBounds.width}, height=${langBounds.height})",
@@ -2269,6 +2279,97 @@ class HomeScreenTilesTest {
             "Expected cached favorite app immediately in initial state",
             immediateState.favoriteApps.any { it.packageName == pkgFav },
         )
+    }
+
+    @Test
+    fun infoCardsStyleControlCard_adjustsColorOpacityPerCardAndAllAndResets() {
+        val stateHolder = androidx.compose.runtime.mutableStateOf(
+            LauncherUiState(
+                settings = LauncherSettings(
+                    language = LauncherLanguage.FR,
+                    glassOpacity = 0.56f,
+                ),
+                destination = LauncherDestination.LAUNCHER_SETTINGS,
+            )
+        )
+
+        composeRule.setContent {
+            HorizonLauncherTheme {
+                com.example.ui.screens.LauncherSettingsScreen(
+                    state = stateHolder.value,
+                    onBack = {},
+                    onNavigate = {},
+                    onUpdateSettings = { transform ->
+                        val current = stateHolder.value
+                        stateHolder.value = current.copy(settings = transform(current.settings))
+                    },
+                    onFollowThemeReset = {},
+                    onRequestDefaultHome = {},
+                    onCheckUpdates = {},
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_cards_style_card").performScrollTo().assertIsDisplayed()
+
+        // Adjust All cards opacity (-10% then +10%) and color
+        composeRule.onNodeWithTag("info_card_alpha_decrease").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0.46f, stateHolder.value.settings.weatherCardAlpha, 0.01f)
+        assertEquals(0.46f, stateHolder.value.settings.prayerCardAlpha, 0.01f)
+        assertEquals(0.46f, stateHolder.value.settings.calendarCardAlpha, 0.01f)
+
+        composeRule.onNodeWithTag("info_card_alpha_increase").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0.56f, stateHolder.value.settings.weatherCardAlpha, 0.01f)
+        assertEquals(0.56f, stateHolder.value.settings.prayerCardAlpha, 0.01f)
+        assertEquals(0.56f, stateHolder.value.settings.calendarCardAlpha, 0.01f)
+
+        composeRule.onNodeWithTag("info_card_color_FF064E3B").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0xFF064E3B, stateHolder.value.settings.weatherCardColorHex)
+        assertEquals(0xFF064E3B, stateHolder.value.settings.prayerCardColorHex)
+        assertEquals(0xFF064E3B, stateHolder.value.settings.calendarCardColorHex)
+
+        // Customize Weather independently
+        composeRule.onNodeWithTag("info_card_target_weather").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_alpha_decrease").performScrollTo().performClick()
+        composeRule.onNodeWithTag("info_card_color_FF7F1D1D").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0.46f, stateHolder.value.settings.effectiveWeatherCardAlpha(), 0.01f)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF7F1D1D), stateHolder.value.settings.effectiveWeatherCardColor())
+        assertEquals(0.56f, stateHolder.value.settings.effectivePrayerCardAlpha(), 0.01f)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF064E3B), stateHolder.value.settings.effectivePrayerCardColor())
+
+        // Customize Prayer/Adhan independently
+        composeRule.onNodeWithTag("info_card_target_prayer").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_color_FF4C1D95").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF4C1D95), stateHolder.value.settings.effectivePrayerCardColor())
+
+        // Customize Calendar independently (down to 36%)
+        composeRule.onNodeWithTag("info_card_target_calendar").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_alpha_decrease").performScrollTo().performClick()
+        composeRule.onNodeWithTag("info_card_alpha_decrease").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0.36f, stateHolder.value.settings.effectiveCalendarCardAlpha(), 0.01f)
+
+        // Reset all overrides back to theme defaults
+        composeRule.onNodeWithTag("info_card_reset_btn").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        val resetSettings = stateHolder.value.settings
+        assertEquals(0L, resetSettings.weatherCardColorHex)
+        assertEquals(-1f, resetSettings.weatherCardAlpha, 0.001f)
+        assertEquals(0L, resetSettings.prayerCardColorHex)
+        assertEquals(-1f, resetSettings.prayerCardAlpha, 0.001f)
+        assertEquals(0L, resetSettings.calendarCardColorHex)
+        assertEquals(-1f, resetSettings.calendarCardAlpha, 0.001f)
+        assertEquals(resetSettings.glassOpacity, resetSettings.effectiveWeatherCardAlpha(), 0.001f)
+        assertEquals(androidx.compose.ui.graphics.Color(resetSettings.themePreset.surfaceHex), resetSettings.effectiveCalendarCardColor())
     }
 
 }

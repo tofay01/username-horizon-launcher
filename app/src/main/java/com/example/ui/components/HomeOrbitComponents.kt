@@ -123,8 +123,8 @@ fun OrbitLanguageCycleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     rimColor: Color = accent,
+    circleSize: Dp = 48.dp,
 ) {
-    val circleSize = 48.dp
     TvFocusableSurface(
         onClick = onClick,
         accentColor = rimColor,
@@ -452,12 +452,17 @@ fun OrbitContouredCardSurface(
                         colors = if (highlighted) {
                             listOf(
                                 rimAccentColor.copy(alpha = 0.36f),
-                                surfaceColor.copy(alpha = (effectiveAlpha + 0.16f).coerceIn(0.32f, 0.92f)),
+                                surfaceColor.copy(alpha = (effectiveAlpha + 0.16f).coerceIn(0.24f, 0.94f)),
+                            )
+                        } else if (effectiveAlpha <= 0.01f) {
+                            listOf(
+                                Color.Transparent,
+                                Color.Transparent,
                             )
                         } else {
                             listOf(
-                                surfaceColor.copy(alpha = (effectiveAlpha + 0.08f).coerceIn(0.14f, 0.90f)),
-                                surfaceColor.copy(alpha = effectiveAlpha.coerceIn(0.08f, 0.86f)),
+                                surfaceColor.copy(alpha = (effectiveAlpha + 0.06f).coerceIn(0.02f, 0.95f)),
+                                surfaceColor.copy(alpha = effectiveAlpha.coerceIn(0.02f, 0.95f)),
                             )
                         }
                     ),
@@ -466,7 +471,13 @@ fun OrbitContouredCardSurface(
                     path = path,
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            rimAccentColor.copy(alpha = if (highlighted) 0.24f else 0.13f),
+                            rimAccentColor.copy(
+                                alpha = when {
+                                    highlighted -> 0.24f
+                                    effectiveAlpha <= 0.01f -> 0.03f
+                                    else -> (0.14f * (effectiveAlpha + 0.25f).coerceAtMost(1f))
+                                }
+                            ),
                             Color.Transparent,
                         ),
                         center = Offset(if (isLeftPrayerShape) size.width else 0f, size.height * 0.5f),

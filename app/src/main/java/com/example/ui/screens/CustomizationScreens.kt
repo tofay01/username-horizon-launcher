@@ -94,6 +94,7 @@ import com.example.ui.LauncherUiState
 import com.example.ui.components.GlassSegmentedSelector
 import com.example.ui.components.GlassSettingCardRow
 import com.example.ui.components.GlassToggleRow
+import com.example.ui.components.InfoCardsStyleControlCard
 import com.example.ui.components.TvFocusableSurface
 import com.example.ui.components.wallpaperDrawableRes
 import com.example.ui.theme.DeepSpaceBlack
@@ -1307,6 +1308,13 @@ fun ThemeAndWallpaperScreen(
                     )
                 }
             }
+
+            InfoCardsStyleControlCard(
+                settings = settings,
+                strings = strings,
+                accentColor = accent,
+                onUpdateSettings = onUpdateSettings,
+            )
 
             // Navigation Focus Sound Toggle
             GlassToggleRow(

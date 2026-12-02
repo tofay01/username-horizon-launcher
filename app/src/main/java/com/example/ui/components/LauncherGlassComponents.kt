@@ -34,6 +34,8 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -121,7 +123,9 @@ import com.example.R
 import com.example.model.AppIconShape
 import com.example.model.AppIconSize
 import com.example.model.AppItem
+import com.example.model.InfoCardDefaults
 import com.example.model.LauncherSettings
+import com.example.model.LocalizedStrings
 import com.example.model.ThemePreset
 import com.example.ui.theme.DeepSpaceBlack
 import com.example.ui.theme.EmeraldGlow
@@ -1211,6 +1215,288 @@ fun DockSizeStepperCard(
                 colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
                 modifier = Modifier.testTag("${testTagPrefix}_slider"),
             )
+        }
+    }
+}
+
+enum class InfoCardStyleTarget(val id: String) {
+    ALL("all"),
+    WEATHER("weather"),
+    PRAYER("prayer"),
+    CALENDAR("calendar"),
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InfoCardsStyleControlCard(
+    settings: LauncherSettings,
+    strings: LocalizedStrings,
+    accentColor: Color,
+    onUpdateSettings: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedTarget by remember { mutableStateOf(InfoCardStyleTarget.ALL) }
+
+    val currentAlphaFloat = when (selectedTarget) {
+        InfoCardStyleTarget.ALL, InfoCardStyleTarget.WEATHER -> settings.effectiveWeatherCardAlpha()
+        InfoCardStyleTarget.PRAYER -> settings.effectivePrayerCardAlpha()
+        InfoCardStyleTarget.CALENDAR -> settings.effectiveCalendarCardAlpha()
+    }
+    val currentAlphaPercent = (currentAlphaFloat * 100f).roundToInt().coerceIn(0, 95)
+
+    val currentColorHex = when (selectedTarget) {
+        InfoCardStyleTarget.ALL -> {
+            val w = settings.weatherCardColorHex
+            if (w == settings.prayerCardColorHex && w == settings.calendarCardColorHex) w else -1L
+        }
+        InfoCardStyleTarget.WEATHER -> settings.weatherCardColorHex
+        InfoCardStyleTarget.PRAYER -> settings.prayerCardColorHex
+        InfoCardStyleTarget.CALENDAR -> settings.calendarCardColorHex
+    }
+
+    val hasAnyOverride = settings.weatherCardColorHex != 0L ||
+        settings.prayerCardColorHex != 0L ||
+        settings.calendarCardColorHex != 0L ||
+        settings.weatherCardAlpha >= 0f ||
+        settings.prayerCardAlpha >= 0f ||
+        settings.calendarCardAlpha >= 0f
+
+    fun applyAlpha(nextAlpha: Float) {
+        val clamped = nextAlpha.coerceIn(0f, 0.95f)
+        onUpdateSettings { s ->
+            when (selectedTarget) {
+                InfoCardStyleTarget.ALL -> s.copy(
+                    weatherCardAlpha = clamped,
+                    prayerCardAlpha = clamped,
+                    calendarCardAlpha = clamped,
+                )
+                InfoCardStyleTarget.WEATHER -> s.copy(weatherCardAlpha = clamped)
+                InfoCardStyleTarget.PRAYER -> s.copy(prayerCardAlpha = clamped)
+                InfoCardStyleTarget.CALENDAR -> s.copy(calendarCardAlpha = clamped)
+            }
+        }
+    }
+
+    fun applyColor(hex: Long) {
+        onUpdateSettings { s ->
+            when (selectedTarget) {
+                InfoCardStyleTarget.ALL -> s.copy(
+                    weatherCardColorHex = hex,
+                    prayerCardColorHex = hex,
+                    calendarCardColorHex = hex,
+                )
+                InfoCardStyleTarget.WEATHER -> s.copy(weatherCardColorHex = hex)
+                InfoCardStyleTarget.PRAYER -> s.copy(prayerCardColorHex = hex)
+                InfoCardStyleTarget.CALENDAR -> s.copy(calendarCardColorHex = hex)
+            }
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = GlassBlue.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+        modifier = modifier.fillMaxWidth().testTag("info_cards_style_card"),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = strings.infoCardsStyleTitle,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = accentColor,
+                    modifier = Modifier.weight(1f),
+                )
+                if (hasAnyOverride) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TvFocusableSurface(
+                        onClick = {
+                            onUpdateSettings { s ->
+                                s.copy(
+                                    weatherCardColorHex = 0L,
+                                    weatherCardAlpha = -1f,
+                                    prayerCardColorHex = 0L,
+                                    prayerCardAlpha = -1f,
+                                    calendarCardColorHex = 0L,
+                                    calendarCardAlpha = -1f,
+                                )
+                            }
+                        },
+                        accentColor = accentColor,
+                        shape = RoundedCornerShape(10.dp),
+                        baseColor = Color.White.copy(alpha = 0.12f),
+                        focusedColor = accentColor.copy(alpha = 0.45f),
+                        modifier = Modifier.testTag("info_card_reset_btn"),
+                    ) {
+                        Text(
+                            text = strings.infoCardsResetDefaultBtn,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = PureWhite,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            // Target selector: All / Weather / Adhan / Calendar
+            GlassSegmentedSelector(
+                options = InfoCardStyleTarget.entries,
+                selected = selectedTarget,
+                labelProvider = { target ->
+                    when (target) {
+                        InfoCardStyleTarget.ALL -> strings.infoCardsTargetAll
+                        InfoCardStyleTarget.WEATHER -> strings.infoCardsTargetWeather
+                        InfoCardStyleTarget.PRAYER -> strings.infoCardsTargetPrayer
+                        InfoCardStyleTarget.CALENDAR -> strings.infoCardsTargetCalendar
+                    }
+                },
+                accentColor = accentColor,
+                onSelect = { selectedTarget = it },
+                testTagPrefix = "info_card_target",
+                tagSuffixProvider = { it.id },
+            )
+
+            // Transparency / Opacity controls (- / + buttons + slider)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "${strings.infoCardsOpacityTitle} ($currentAlphaPercent%)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PureWhite,
+                        modifier = Modifier.testTag("info_card_alpha_value"),
+                    )
+                    Text(
+                        text = strings.infoCardsOpacityHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MutedSlate,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TvFocusableSurface(
+                        onClick = {
+                            val nextPct = (currentAlphaPercent - 10).coerceIn(0, 95)
+                            applyAlpha(nextPct / 100f)
+                        },
+                        accentColor = accentColor,
+                        shape = CircleShape,
+                        baseColor = Color.White.copy(alpha = 0.14f),
+                        focusedColor = accentColor.copy(alpha = 0.55f),
+                        modifier = Modifier.size(48.dp).testTag("info_card_alpha_decrease"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = "−",
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                color = PureWhite,
+                            )
+                        }
+                    }
+                    TvFocusableSurface(
+                        onClick = {
+                            val nextPct = (currentAlphaPercent + 10).coerceIn(0, 95)
+                            applyAlpha(nextPct / 100f)
+                        },
+                        accentColor = accentColor,
+                        shape = CircleShape,
+                        baseColor = Color.White.copy(alpha = 0.14f),
+                        focusedColor = accentColor.copy(alpha = 0.55f),
+                        modifier = Modifier.size(48.dp).testTag("info_card_alpha_increase"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = "+",
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                color = PureWhite,
+                            )
+                        }
+                    }
+                }
+            }
+            Slider(
+                value = currentAlphaFloat,
+                onValueChange = { applyAlpha(it) },
+                valueRange = 0f..0.95f,
+                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
+                modifier = Modifier.testTag("info_card_alpha_slider"),
+            )
+
+            // Card background color swatches
+            Text(
+                text = strings.infoCardsBgColorTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = PureWhite,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val followThemeSelected = currentColorHex == 0L
+                TvFocusableSurface(
+                    onClick = { applyColor(0L) },
+                    accentColor = accentColor,
+                    shape = RoundedCornerShape(24.dp),
+                    baseColor = Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f),
+                    focusedColor = accentColor.copy(alpha = 0.45f),
+                    isSelected = followThemeSelected,
+                    modifier = Modifier.height(48.dp).testTag("info_card_color_theme"),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    ) {
+                        Text(
+                            text = strings.infoCardsFollowThemeColor,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (followThemeSelected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = PureWhite,
+                        )
+                    }
+                }
+                InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
+                    val selected = currentColorHex == hex
+                    val hexTag = java.lang.Long.toHexString(hex).uppercase()
+                    TvFocusableSurface(
+                        onClick = { applyColor(hex) },
+                        accentColor = PureWhite,
+                        shape = CircleShape,
+                        baseColor = Color(hex),
+                        focusedColor = Color(hex),
+                        isSelected = selected,
+                        modifier = Modifier.size(48.dp).testTag("info_card_color_$hexTag"),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(Color(hex)),
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = PureWhite,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

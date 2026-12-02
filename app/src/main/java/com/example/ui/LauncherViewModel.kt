@@ -852,6 +852,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 iconShape = AppIconShape.RECTANGLE,
                 navigationSoundEnabled = true,
                 clockTheme = ClockTheme.CLASSIC_HORIZON,
+                weatherCardColorHex = 0L,
+                weatherCardAlpha = -1f,
+                prayerCardColorHex = 0L,
+                prayerCardAlpha = -1f,
+                calendarCardColorHex = 0L,
+                calendarCardAlpha = -1f,
             )
         }
         showStatus("Thème réinitialisé")

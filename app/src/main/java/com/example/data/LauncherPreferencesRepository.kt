@@ -107,6 +107,12 @@ class LauncherPreferencesRepository(private val context: Context) {
         val NEWS_TICKER_TEXT_COLOR_HEX = longPreferencesKey("news_ticker_text_color_hex")
         val NEWS_TICKER_BG_COLOR_HEX = longPreferencesKey("news_ticker_bg_color_hex")
         val NEWS_TICKER_BG_ALPHA = floatPreferencesKey("news_ticker_bg_alpha")
+        val WEATHER_CARD_COLOR_HEX = longPreferencesKey("weather_card_color_hex")
+        val WEATHER_CARD_ALPHA = floatPreferencesKey("weather_card_alpha")
+        val PRAYER_CARD_COLOR_HEX = longPreferencesKey("prayer_card_color_hex")
+        val PRAYER_CARD_ALPHA = floatPreferencesKey("prayer_card_alpha")
+        val CALENDAR_CARD_COLOR_HEX = longPreferencesKey("calendar_card_color_hex")
+        val CALENDAR_CARD_ALPHA = floatPreferencesKey("calendar_card_alpha")
     }
 
     val settingsFlow: Flow<LauncherSettings> = context.launcherDataStore.data
@@ -180,6 +186,12 @@ class LauncherPreferencesRepository(private val context: Context) {
                 aiToolShortcuts = aiTools,
                 customAppOrder = appOrder,
                 hiddenPackages = hidden,
+                weatherCardColorHex = fastPrefs.getLong("weather_card_color_hex", def.weatherCardColorHex),
+                weatherCardAlpha = fastPrefs.getFloat("weather_card_alpha", def.weatherCardAlpha),
+                prayerCardColorHex = fastPrefs.getLong("prayer_card_color_hex", def.prayerCardColorHex),
+                prayerCardAlpha = fastPrefs.getFloat("prayer_card_alpha", def.prayerCardAlpha),
+                calendarCardColorHex = fastPrefs.getLong("calendar_card_color_hex", def.calendarCardColorHex),
+                calendarCardAlpha = fastPrefs.getFloat("calendar_card_alpha", def.calendarCardAlpha),
             )
         }.getOrDefault(def)
     }
@@ -221,6 +233,12 @@ class LauncherPreferencesRepository(private val context: Context) {
                 .putString("ai_tool_shortcuts", updated.aiToolShortcuts.joinToString("|"))
                 .putString("custom_app_order", updated.customAppOrder.joinToString("|"))
                 .putString("hidden_packages", updated.hiddenPackages.joinToString("|"))
+                .putLong("weather_card_color_hex", updated.weatherCardColorHex)
+                .putFloat("weather_card_alpha", updated.weatherCardAlpha)
+                .putLong("prayer_card_color_hex", updated.prayerCardColorHex)
+                .putFloat("prayer_card_alpha", updated.prayerCardAlpha)
+                .putLong("calendar_card_color_hex", updated.calendarCardColorHex)
+                .putFloat("calendar_card_alpha", updated.calendarCardAlpha)
                 .apply()
         }
     }
@@ -296,6 +314,12 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.NEWS_TICKER_TEXT_COLOR_HEX] = updated.newsTickerTextColorHex
             prefs[Keys.NEWS_TICKER_BG_COLOR_HEX] = updated.newsTickerBgColorHex
             prefs[Keys.NEWS_TICKER_BG_ALPHA] = updated.newsTickerBgAlpha.coerceIn(0.20f, 1.0f)
+            prefs[Keys.WEATHER_CARD_COLOR_HEX] = updated.weatherCardColorHex
+            prefs[Keys.WEATHER_CARD_ALPHA] = if (updated.weatherCardAlpha < 0f) -1f else updated.weatherCardAlpha.coerceIn(0f, 0.95f)
+            prefs[Keys.PRAYER_CARD_COLOR_HEX] = updated.prayerCardColorHex
+            prefs[Keys.PRAYER_CARD_ALPHA] = if (updated.prayerCardAlpha < 0f) -1f else updated.prayerCardAlpha.coerceIn(0f, 0.95f)
+            prefs[Keys.CALENDAR_CARD_COLOR_HEX] = updated.calendarCardColorHex
+            prefs[Keys.CALENDAR_CARD_ALPHA] = if (updated.calendarCardAlpha < 0f) -1f else updated.calendarCardAlpha.coerceIn(0f, 0.95f)
         }
         latestUpdated?.let { saveFastSettingsMirror(it) }
     }
@@ -441,6 +465,12 @@ class LauncherPreferencesRepository(private val context: Context) {
             newsTickerTextColorHex = prefs[Keys.NEWS_TICKER_TEXT_COLOR_HEX] ?: defaultSettings.newsTickerTextColorHex,
             newsTickerBgColorHex = prefs[Keys.NEWS_TICKER_BG_COLOR_HEX] ?: defaultSettings.newsTickerBgColorHex,
             newsTickerBgAlpha = (prefs[Keys.NEWS_TICKER_BG_ALPHA] ?: defaultSettings.newsTickerBgAlpha).coerceIn(0.20f, 1.0f),
+            weatherCardColorHex = prefs[Keys.WEATHER_CARD_COLOR_HEX] ?: defaultSettings.weatherCardColorHex,
+            weatherCardAlpha = (prefs[Keys.WEATHER_CARD_ALPHA] ?: defaultSettings.weatherCardAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
+            prayerCardColorHex = prefs[Keys.PRAYER_CARD_COLOR_HEX] ?: defaultSettings.prayerCardColorHex,
+            prayerCardAlpha = (prefs[Keys.PRAYER_CARD_ALPHA] ?: defaultSettings.prayerCardAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
+            calendarCardColorHex = prefs[Keys.CALENDAR_CARD_COLOR_HEX] ?: defaultSettings.calendarCardColorHex,
+            calendarCardAlpha = (prefs[Keys.CALENDAR_CARD_ALPHA] ?: defaultSettings.calendarCardAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
         )
     }
 }
