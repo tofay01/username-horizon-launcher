@@ -251,6 +251,7 @@ fun HomeScreen(
                 else -> 12.dp
             }
             val pillGlassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
+            val effectiveSurfaceHex = if (settings.surfaceBgColorHex != 0L) settings.surfaceBgColorHex else settings.themePreset.surfaceHex
             val dockTitle = if (settings.customSectionTitle.isBlank() || settings.customSectionTitle == "HORIZON PRO") {
                 strings.favoritesDockTitle
             } else {
@@ -543,7 +544,7 @@ fun HomeScreen(
                             ) {
                                 HdmiSourcesBar(
                                     activeSource = state.activeHdmiSource,
-                                    surfaceHex = settings.themePreset.surfaceHex,
+                                    surfaceHex = effectiveSurfaceHex,
                                     glassOpacity = settings.glassOpacity,
                                     accent = accent,
                                     onSelectSource = onSelectHdmiSource,
@@ -553,7 +554,7 @@ fun HomeScreen(
                                 OrbitAllAppsButton(
                                     label = strings.menuAppLibrary,
                                     ringLabel = strings.allAppsRingLabel,
-                                    surfaceHex = settings.themePreset.surfaceHex,
+                                    surfaceHex = effectiveSurfaceHex,
                                     glassAlpha = pillGlassAlpha,
                                     accent = accent,
                                     buttonSize = 54.dp,
@@ -599,7 +600,7 @@ fun HomeScreen(
                             OrbitAllAppsButton(
                                 label = strings.menuAppLibrary,
                                 ringLabel = strings.allAppsRingLabel,
-                                surfaceHex = settings.themePreset.surfaceHex,
+                                surfaceHex = effectiveSurfaceHex,
                                 glassAlpha = pillGlassAlpha,
                                 accent = accent,
                                 buttonSize = if (isCompactHeight) 94.dp else 116.dp,
@@ -641,7 +642,7 @@ fun HomeScreen(
                             ) {
                                 OrbitGreetingPill(
                                     text = state.greetingText,
-                                    surfaceHex = settings.themePreset.surfaceHex,
+                                    surfaceHex = effectiveSurfaceHex,
                                     glassAlpha = pillGlassAlpha,
                                     accent = accent,
                                     enhancedContrast = settings.enhancedContrast,
@@ -688,7 +689,7 @@ fun HomeScreen(
                     ) {
                         ConcentricOrbitBackdrop(
                             accent = accent,
-                            surfaceColor = Color(settings.themePreset.surfaceHex),
+                            surfaceColor = Color(effectiveSurfaceHex),
                             glassAlpha = pillGlassAlpha,
                             modifier = Modifier.matchParentSize(),
                             rimColor = accent,
@@ -745,7 +746,11 @@ fun HomeScreen(
                                         onClick = { onNavigate(LauncherDestination.APP_LIBRARY) },
                                         accentColor = accent,
                                         shape = RoundedCornerShape(16.dp),
-                                        baseColor = Color(settings.themePreset.surfaceHex).copy(alpha = (dockGlassAlpha * 0.65f).coerceIn(0f, 0.75f)),
+                                        baseColor = if (dockGlassAlpha <= 0.01f) {
+                                            Color.Transparent
+                                        } else {
+                                            Color(effectiveSurfaceHex).copy(alpha = (dockGlassAlpha * 0.65f).coerceIn(0.02f, 0.75f))
+                                        },
                                         baseBorderColor = accent.copy(alpha = 0.45f),
                                         modifier = Modifier
                                             .weight(1f)
@@ -819,7 +824,7 @@ fun HomeScreen(
                     ) {
                         when (settings.dockStyle) {
                             DockStyle.FLOATING_GLASS -> FuturisticDockContainer(
-                                surfaceColor = Color(settings.themePreset.surfaceHex),
+                                surfaceColor = Color(effectiveSurfaceHex),
                                 glassAlpha = dockGlassAlpha,
                                 accentColor = accent,
                                 crestHeight = crestHeightDp,
@@ -831,7 +836,7 @@ fun HomeScreen(
                             }
                             DockStyle.FULL_WIDTH -> Surface(
                                 shape = RoundedCornerShape(0.dp),
-                                color = Color(settings.themePreset.surfaceHex).copy(alpha = dockGlassAlpha),
+                                color = if (dockGlassAlpha <= 0.01f) Color.Transparent else Color(effectiveSurfaceHex).copy(alpha = dockGlassAlpha),
                                 modifier = Modifier.fillMaxWidth(dockWidthFraction).testTag("home_favorites_dock"),
                             ) {
                                 dockContent()
@@ -1762,7 +1767,8 @@ private fun HorizontalAiToolsBar(
     val itemSize = 48.dp
     val iconGlyphSize = if (isCompact) 16.dp else 18.dp
     val glassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
-    val surfaceColor = Color(settings.themePreset.surfaceHex)
+    val effectiveSurfaceHex = if (settings.surfaceBgColorHex != 0L) settings.surfaceBgColorHex else settings.themePreset.surfaceHex
+    val surfaceColor = Color(effectiveSurfaceHex)
 
     val netIcon = when (state.networkStatus.type) {
         NetworkType.ETHERNET -> Icons.Rounded.SettingsEthernet
@@ -1778,7 +1784,7 @@ private fun HorizontalAiToolsBar(
 
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = surfaceColor.copy(alpha = glassAlpha),
+        color = if (glassAlpha <= 0.01f) Color.Transparent else surfaceColor.copy(alpha = glassAlpha),
         border = BorderStroke(1.1.dp, accent.copy(alpha = 0.58f)),
         shadowElevation = if (glassAlpha < 0.08f) 0.dp else 4.dp,
         modifier = modifier
@@ -1957,7 +1963,7 @@ private fun HorizontalAiToolsBar(
                 // Circular Language switcher button inside unified top taskbar
                 OrbitLanguageCycleButton(
                     language = settings.language,
-                    surfaceHex = settings.themePreset.surfaceHex,
+                    surfaceHex = effectiveSurfaceHex,
                     glassAlpha = glassAlpha,
                     accent = accent,
                     contentDescription = strings.languageSwitchLabel,

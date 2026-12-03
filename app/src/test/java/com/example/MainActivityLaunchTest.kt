@@ -3,6 +3,7 @@ package com.example
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -2372,4 +2374,102 @@ class HomeScreenTilesTest {
         assertEquals(androidx.compose.ui.graphics.Color(resetSettings.themePreset.surfaceHex), resetSettings.effectiveCalendarCardColor())
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun backgroundAndSurfaceStyle_adjustsColorsAndTransparency_andDpadFocusHitsMinusPlusCleanly() {
+        val stateHolder = androidx.compose.runtime.mutableStateOf(
+            LauncherUiState(
+                settings = LauncherSettings(
+                    language = LauncherLanguage.AR,
+                    wallpaperDimAlpha = 0.25f,
+                    glassOpacity = 0.56f,
+                ),
+                destination = LauncherDestination.LAUNCHER_SETTINGS,
+            )
+        )
+
+        composeRule.setContent {
+            HorizonLauncherTheme {
+                com.example.ui.screens.LauncherSettingsScreen(
+                    state = stateHolder.value,
+                    onBack = {},
+                    onNavigate = {},
+                    onUpdateSettings = { transform ->
+                        val current = stateHolder.value
+                        stateHolder.value = current.copy(settings = transform(current.settings))
+                    },
+                    onFollowThemeReset = {},
+                    onRequestDefaultHome = {},
+                    onCheckUpdates = {},
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        // 1. D-pad focus navigation in InfoCardsStyleControlCard:
+        // Focusing tab then pressing DirectionDown MUST land on info_card_alpha_decrease (never skip above)
+        composeRule.onNodeWithTag("info_card_target_all")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_target_all").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_alpha_decrease").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_alpha_increase").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_color_theme").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_alpha_decrease").assertIsFocused()
+
+        // 2. BackgroundAndSurfaceStyleCard: Background dimming 0..100% & color + Dock/Bars opacity & color
+        composeRule.onNodeWithTag("bg_style_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("bg_style_target_wallpaper")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bg_style_alpha_decrease").assertIsFocused()
+
+        // Increase wallpaper dim past 75% up to 100% and pick background color
+        repeat(16) {
+            composeRule.onNodeWithTag("bg_style_alpha_increase").performScrollTo().performClick()
+        }
+        composeRule.waitForIdle()
+        assertEquals(1.0f, stateHolder.value.settings.wallpaperDimAlpha, 0.01f)
+
+        composeRule.onNodeWithTag("bg_style_color_FF7F1D1D").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0xFF7F1D1D, stateHolder.value.settings.wallpaperBgColorHex)
+        assertEquals(
+            androidx.compose.ui.graphics.Color(0xFF7F1D1D),
+            stateHolder.value.settings.effectiveWallpaperBgColor(),
+        )
+
+        // Switch target to Dock & Bars, set custom color and 0% glass transparency
+        composeRule.onNodeWithTag("bg_style_target_dock_bars").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bg_style_color_FF064E3B").performScrollTo().performClick()
+        repeat(6) {
+            composeRule.onNodeWithTag("bg_style_alpha_decrease").performScrollTo().performClick()
+        }
+        composeRule.waitForIdle()
+        assertEquals(0xFF064E3B, stateHolder.value.settings.surfaceBgColorHex)
+        assertEquals(0f, stateHolder.value.settings.glassOpacity, 0.01f)
+        assertEquals(
+            androidx.compose.ui.graphics.Color(0xFF064E3B),
+            stateHolder.value.settings.effectiveSurfaceBgColor(),
+        )
+    }
+
 }
+

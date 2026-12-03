@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -85,6 +86,7 @@ import com.example.model.AppIconSize
 import com.example.model.DockStyle
 import com.example.model.GestureAction
 import com.example.model.GestureType
+import com.example.model.InfoCardDefaults
 import com.example.model.LauncherLanguage
 import com.example.model.LauncherSettings
 import com.example.model.LauncherStrings
@@ -967,95 +969,170 @@ fun ThemeAndWallpaperScreen(
                 }
             }
 
-            // Wallpaper Dimming
+            // Wallpaper Dimming & Background Color
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = GlassBlue.copy(alpha = 0.55f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
                 modifier = Modifier.fillMaxWidth().testTag("wallpaper_dim_card"),
             ) {
+                val dimDecreaseFocus = remember { FocusRequester() }
+                val dimIncreaseFocus = remember { FocusRequester() }
+                val wallpaperDefaultColorFocus = remember { FocusRequester() }
+
                 Column(
                     modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val dimPercent = (settings.wallpaperDimAlpha * 100f).roundToInt().coerceIn(0, 75)
+                    val dimPercent = (settings.wallpaperDimAlpha * 100f).roundToInt().coerceIn(0, 100)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "${strings.wallpaperDimTitle} ($dimPercent%)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PureWhite,
+                            modifier = Modifier.testTag("wallpaper_dim_value"),
+                        )
+                        Text(
+                            text = strings.wallpaperDimHint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MutedSlate,
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = "${strings.wallpaperDimTitle} ($dimPercent%)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PureWhite,
-                                modifier = Modifier.testTag("wallpaper_dim_value"),
-                            )
-                            Text(
-                                text = strings.wallpaperDimHint,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MutedSlate,
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    val next = ((current.wallpaperDimAlpha * 100f).roundToInt() - 5)
+                                        .coerceIn(0, 100) / 100f
+                                    current.copy(wallpaperDimAlpha = next)
+                                }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            focusRequester = dimDecreaseFocus,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties { down = wallpaperDefaultColorFocus }
+                                .testTag("wallpaper_dim_decrease"),
                         ) {
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        val next = ((current.wallpaperDimAlpha * 100f).roundToInt() - 5)
-                                            .coerceIn(0, 75) / 100f
-                                        current.copy(wallpaperDimAlpha = next)
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("wallpaper_dim_decrease"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "−",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
-                                }
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "−",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        val next = ((current.wallpaperDimAlpha * 100f).roundToInt() + 5)
-                                            .coerceIn(0, 75) / 100f
-                                        current.copy(wallpaperDimAlpha = next)
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("wallpaper_dim_increase"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "+",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
+                        }
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    val next = ((current.wallpaperDimAlpha * 100f).roundToInt() + 5)
+                                        .coerceIn(0, 100) / 100f
+                                    current.copy(wallpaperDimAlpha = next)
                                 }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            focusRequester = dimIncreaseFocus,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties { down = wallpaperDefaultColorFocus }
+                                .testTag("wallpaper_dim_increase"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "+",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
                         }
                     }
                     Slider(
-                        value = settings.wallpaperDimAlpha.coerceIn(0f, 0.75f),
+                        value = settings.wallpaperDimAlpha.coerceIn(0f, 1f),
                         onValueChange = { alpha ->
-                            onUpdateSettings { it.copy(wallpaperDimAlpha = alpha.coerceIn(0f, 0.75f)) }
+                            onUpdateSettings { it.copy(wallpaperDimAlpha = alpha.coerceIn(0f, 1f)) }
                         },
-                        valueRange = 0f..0.75f,
+                        valueRange = 0f..1f,
                         colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
-                        modifier = Modifier.testTag("wallpaper_dim_slider"),
+                        modifier = Modifier
+                            .focusProperties { canFocus = false }
+                            .testTag("wallpaper_dim_slider"),
                     )
+
+                    Text(
+                        text = strings.wallpaperBgColorTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PureWhite,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val defaultSelected = settings.wallpaperBgColorHex == 0L
+                        TvFocusableSurface(
+                            onClick = { onUpdateSettings { it.copy(wallpaperBgColorHex = 0L) } },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(24.dp),
+                            baseColor = DeepSpaceBlack.copy(alpha = 0.90f),
+                            focusedColor = accent.copy(alpha = 0.45f),
+                            isSelected = defaultSelected,
+                            focusRequester = wallpaperDefaultColorFocus,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .focusProperties { up = dimDecreaseFocus }
+                                .testTag("wallpaper_bg_color_default"),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) {
+                                Text(
+                                    text = strings.wallpaperBgDefaultLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (defaultSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = PureWhite,
+                                )
+                            }
+                        }
+                        InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
+                            val selected = settings.wallpaperBgColorHex == hex
+                            val hexTag = java.lang.Long.toHexString(hex).uppercase()
+                            TvFocusableSurface(
+                                onClick = { onUpdateSettings { it.copy(wallpaperBgColorHex = hex) } },
+                                accentColor = PureWhite,
+                                shape = CircleShape,
+                                baseColor = Color(hex),
+                                focusedColor = Color(hex),
+                                isSelected = selected,
+                                modifier = Modifier.size(48.dp).testTag("wallpaper_bg_color_$hexTag"),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(Color(hex)),
+                                ) {
+                                    if (selected) {
+                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhite)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1143,6 +1220,11 @@ fun ThemeAndWallpaperScreen(
                 tagSuffixProvider = { it.id },
             )
 
+            val glassDecreaseFocus = remember { FocusRequester() }
+            val radiusDecreaseFocus = remember { FocusRequester() }
+            val surfaceThemeColorFocus = remember { FocusRequester() }
+            val iconShapeFirstFocus = remember { FocusRequester() }
+
             Text(strings.iconShapeTitle, style = MaterialTheme.typography.titleMedium, color = accent)
             GlassSegmentedSelector(
                 options = AppIconShape.entries,
@@ -1157,81 +1239,93 @@ fun ThemeAndWallpaperScreen(
                 accentColor = accent,
                 onSelect = { shape -> onUpdateSettings { it.copy(iconShape = shape) } },
                 testTagPrefix = "icon_shape",
+                firstItemFocusRequester = iconShapeFirstFocus,
+                downFocusRequester = glassDecreaseFocus,
                 tagSuffixProvider = { it.id },
             )
 
-            // Card Transparency & Corner Radius
+            // Card & Bar Transparency, Color & Corner Radius
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = GlassBlue.copy(alpha = 0.50f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val opacityPercent = (settings.glassOpacity * 100).roundToInt().coerceIn(0, 95)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "${strings.cardTransparencyTitle} ($opacityPercent%)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PureWhite,
+                            modifier = Modifier.testTag("glass_opacity_value"),
+                        )
+                        Text(
+                            text = strings.cardTransparencyHint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MutedSlate,
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = "${strings.cardTransparencyTitle} ($opacityPercent%)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PureWhite,
-                                modifier = Modifier.testTag("glass_opacity_value"),
-                            )
-                            Text(
-                                text = strings.cardTransparencyHint,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MutedSlate,
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    val next = ((current.glassOpacity * 100f).roundToInt() - 10).coerceIn(0, 95) / 100f
+                                    current.copy(glassOpacity = next)
+                                }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            focusRequester = glassDecreaseFocus,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties {
+                                    up = iconShapeFirstFocus
+                                    down = radiusDecreaseFocus
+                                }
+                                .testTag("glass_opacity_decrease"),
                         ) {
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        val next = ((current.glassOpacity * 100f).roundToInt() - 10).coerceIn(0, 95) / 100f
-                                        current.copy(glassOpacity = next)
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("glass_opacity_decrease"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "−",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
-                                }
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "−",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        val next = ((current.glassOpacity * 100f).roundToInt() + 10).coerceIn(0, 95) / 100f
-                                        current.copy(glassOpacity = next)
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("glass_opacity_increase"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "+",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
+                        }
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    val next = ((current.glassOpacity * 100f).roundToInt() + 10).coerceIn(0, 95) / 100f
+                                    current.copy(glassOpacity = next)
                                 }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties {
+                                    up = iconShapeFirstFocus
+                                    down = radiusDecreaseFocus
+                                }
+                                .testTag("glass_opacity_increase"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "+",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
                         }
                     }
@@ -1240,63 +1334,74 @@ fun ThemeAndWallpaperScreen(
                         onValueChange = { op -> onUpdateSettings { it.copy(glassOpacity = op.coerceIn(0f, 0.95f)) } },
                         valueRange = 0f..0.95f,
                         colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
-                        modifier = Modifier.testTag("glass_opacity_slider"),
+                        modifier = Modifier
+                            .focusProperties { canFocus = false }
+                            .testTag("glass_opacity_slider"),
                     )
 
+                    Text(
+                        text = "${strings.cardCornerRadiusTitle} (${settings.cardCornerRadiusDp} dp)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PureWhite,
+                    )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = "${strings.cardCornerRadiusTitle} (${settings.cardCornerRadiusDp} dp)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PureWhite,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    current.copy(cardCornerRadiusDp = (current.cardCornerRadiusDp - 2).coerceIn(6, 30))
+                                }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            focusRequester = radiusDecreaseFocus,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties {
+                                    up = glassDecreaseFocus
+                                    down = surfaceThemeColorFocus
+                                }
+                                .testTag("card_radius_decrease"),
                         ) {
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        current.copy(cardCornerRadiusDp = (current.cardCornerRadiusDp - 2).coerceIn(6, 30))
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("card_radius_decrease"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "−",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
-                                }
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "−",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
-                            TvFocusableSurface(
-                                onClick = {
-                                    onUpdateSettings { current ->
-                                        current.copy(cardCornerRadiusDp = (current.cardCornerRadiusDp + 2).coerceIn(6, 30))
-                                    }
-                                },
-                                accentColor = accent,
-                                shape = CircleShape,
-                                baseColor = Color.White.copy(alpha = 0.14f),
-                                focusedColor = accent.copy(alpha = 0.55f),
-                                modifier = Modifier.size(48.dp).testTag("card_radius_increase"),
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(
-                                        text = "+",
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite,
-                                    )
+                        }
+                        TvFocusableSurface(
+                            onClick = {
+                                onUpdateSettings { current ->
+                                    current.copy(cardCornerRadiusDp = (current.cardCornerRadiusDp + 2).coerceIn(6, 30))
                                 }
+                            },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(14.dp),
+                            baseColor = Color.White.copy(alpha = 0.14f),
+                            focusedColor = accent.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .focusProperties {
+                                    up = glassDecreaseFocus
+                                    down = surfaceThemeColorFocus
+                                }
+                                .testTag("card_radius_increase"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    text = "+",
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                )
                             }
                         }
                     }
@@ -1305,7 +1410,72 @@ fun ThemeAndWallpaperScreen(
                         onValueChange = { r -> onUpdateSettings { it.copy(cardCornerRadiusDp = r.roundToInt().coerceIn(6, 30)) } },
                         valueRange = 6f..30f,
                         colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
+                        modifier = Modifier.focusProperties { canFocus = false },
                     )
+
+                    Text(
+                        text = strings.surfaceBgColorTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PureWhite,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val followThemeSelected = settings.surfaceBgColorHex == 0L
+                        TvFocusableSurface(
+                            onClick = { onUpdateSettings { it.copy(surfaceBgColorHex = 0L) } },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(24.dp),
+                            baseColor = Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f),
+                            focusedColor = accent.copy(alpha = 0.45f),
+                            isSelected = followThemeSelected,
+                            focusRequester = surfaceThemeColorFocus,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .focusProperties { up = radiusDecreaseFocus }
+                                .testTag("surface_bg_color_theme"),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) {
+                                Text(
+                                    text = strings.infoCardsFollowThemeColor,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (followThemeSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = PureWhite,
+                                )
+                            }
+                        }
+                        InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
+                            val selected = settings.surfaceBgColorHex == hex
+                            val hexTag = java.lang.Long.toHexString(hex).uppercase()
+                            TvFocusableSurface(
+                                onClick = { onUpdateSettings { it.copy(surfaceBgColorHex = hex) } },
+                                accentColor = PureWhite,
+                                shape = CircleShape,
+                                baseColor = Color(hex),
+                                focusedColor = Color(hex),
+                                isSelected = selected,
+                                modifier = Modifier.size(48.dp).testTag("surface_bg_color_$hexTag"),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(Color(hex)),
+                                ) {
+                                    if (selected) {
+                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhite)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

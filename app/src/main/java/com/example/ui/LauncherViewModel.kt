@@ -852,6 +852,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 iconShape = AppIconShape.RECTANGLE,
                 navigationSoundEnabled = true,
                 clockTheme = ClockTheme.CLASSIC_HORIZON,
+                wallpaperBgColorHex = 0L,
+                surfaceBgColorHex = 0L,
                 weatherCardColorHex = 0L,
                 weatherCardAlpha = -1f,
                 prayerCardColorHex = 0L,

@@ -11,6 +11,11 @@ data class InfoCardsStrings(
     val opacityTitle: String,
     val opacityHint: String,
     val resetDefaultBtn: String,
+    val targetBackground: String,
+    val targetDockBars: String,
+    val wallpaperBgColorTitle: String,
+    val wallpaperBgDefaultLabel: String,
+    val surfaceBgColorTitle: String,
 )
 
 class LocalizedStrings(
@@ -263,6 +268,11 @@ class LocalizedStrings(
     val infoCardsOpacityTitle: String get() = infoCards.opacityTitle
     val infoCardsOpacityHint: String get() = infoCards.opacityHint
     val infoCardsResetDefaultBtn: String get() = infoCards.resetDefaultBtn
+    val infoCardsTargetBackground: String get() = infoCards.targetBackground
+    val infoCardsTargetDockBars: String get() = infoCards.targetDockBars
+    val wallpaperBgColorTitle: String get() = infoCards.wallpaperBgColorTitle
+    val wallpaperBgDefaultLabel: String get() = infoCards.wallpaperBgDefaultLabel
+    val surfaceBgColorTitle: String get() = infoCards.surfaceBgColorTitle
 }
 
 object LauncherStrings {
@@ -516,6 +526,11 @@ object LauncherStrings {
                 opacityTitle = "Opacité / transparence",
                 opacityHint = "Appuyez sur − pour plus de transparence (0%) ou + pour opacifier (95%)",
                 resetDefaultBtn = "Réinitialiser",
+                targetBackground = "Fond d'écran",
+                targetDockBars = "Barres & Dock",
+                wallpaperBgColorTitle = "Couleur du fond d'écran",
+                wallpaperBgDefaultLabel = "Noir",
+                surfaceBgColorTitle = "Couleur des barres & cartes",
             ),
         )
     }
@@ -770,6 +785,11 @@ object LauncherStrings {
                 opacityTitle = "مستوى الشفافية",
                 opacityHint = "اضغط − لزيادة الشفافية (0%) أو + للتعتيم (95%)",
                 resetDefaultBtn = "إعادة للافتراضي",
+                targetBackground = "خلفية الشاشة",
+                targetDockBars = "الشريط والمفضلة",
+                wallpaperBgColorTitle = "لون الخلفية",
+                wallpaperBgDefaultLabel = "الافتراضي",
+                surfaceBgColorTitle = "لون خلفية الأشرطة والبطاقات",
             ),
         )
     }
@@ -1024,6 +1044,11 @@ object LauncherStrings {
                 opacityTitle = "Card opacity / transparency",
                 opacityHint = "Press − for more transparency (0%) or + for darker (95%)",
                 resetDefaultBtn = "Reset default",
+                targetBackground = "Background",
+                targetDockBars = "Bars & Dock",
+                wallpaperBgColorTitle = "Background color",
+                wallpaperBgDefaultLabel = "Default",
+                surfaceBgColorTitle = "Bars & Cards background color",
             ),
         )
     }

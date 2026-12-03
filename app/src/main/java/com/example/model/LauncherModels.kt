@@ -483,6 +483,8 @@ data class LauncherSettings(
     val newsTickerTextColorHex: Long = 0xFFF8FAFC,
     val newsTickerBgColorHex: Long = 0xFF0A1B3D,
     val newsTickerBgAlpha: Float = 0.86f,
+    val wallpaperBgColorHex: Long = 0L,
+    val surfaceBgColorHex: Long = 0L,
     val weatherCardColorHex: Long = 0L,
     val weatherCardAlpha: Float = -1f,
     val prayerCardColorHex: Long = 0L,
@@ -491,6 +493,12 @@ data class LauncherSettings(
     val calendarCardAlpha: Float = -1f,
 ) {
     val accentColor: Color get() = Color(accentColorHex)
+
+    fun effectiveWallpaperBgColor(): Color =
+        if (wallpaperBgColorHex != 0L) Color(wallpaperBgColorHex) else Color(0xFF050A14)
+
+    fun effectiveSurfaceBgColor(): Color =
+        Color(if (surfaceBgColorHex != 0L) surfaceBgColorHex else themePreset.surfaceHex)
 
     fun effectiveWeatherCardColor(): Color =
         Color(if (weatherCardColorHex != 0L) weatherCardColorHex else themePreset.surfaceHex)

@@ -73,6 +73,7 @@ import com.example.model.NewsTickerDefaults
 import com.example.model.NewsTickerFontType
 import com.example.model.PrayerCalculationMethod
 import com.example.ui.LauncherUiState
+import com.example.ui.components.BackgroundAndSurfaceStyleCard
 import com.example.ui.components.ClockModeFilter
 import com.example.ui.components.ClockThemeGalleryDialog
 import com.example.ui.components.ClockThemePreviewThumbnail
@@ -562,6 +563,13 @@ fun LauncherSettingsScreen(
                 onUpdateSettings = onUpdateSettings,
             )
 
+            BackgroundAndSurfaceStyleCard(
+                settings = settings,
+                strings = strings,
+                accentColor = accent,
+                onUpdateSettings = onUpdateSettings,
+            )
+
             // TV News Ticker Bar customization
             Text(
                 text = strings.newsSectionTitle,
@@ -716,9 +724,8 @@ fun LauncherSettingsScreen(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -727,13 +734,12 @@ fun LauncherSettingsScreen(
                         text = "${strings.newsFontSizeTitle} ($currentFontSize sp)",
                         style = MaterialTheme.typography.titleMedium,
                         color = PureWhite,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("news_font_size_value"),
+                        modifier = Modifier.testTag("news_font_size_value"),
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         TvFocusableSurface(
                             onClick = {
@@ -742,10 +748,10 @@ fun LauncherSettingsScreen(
                                 }
                             },
                             accentColor = accent,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(14.dp),
                             baseColor = Color.White.copy(alpha = 0.14f),
                             focusedColor = accent.copy(alpha = 0.55f),
-                            modifier = Modifier.size(48.dp).testTag("news_font_size_decrease"),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("news_font_size_decrease"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                 Text(
@@ -762,10 +768,10 @@ fun LauncherSettingsScreen(
                                 }
                             },
                             accentColor = accent,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(14.dp),
                             baseColor = Color.White.copy(alpha = 0.14f),
                             focusedColor = accent.copy(alpha = 0.55f),
-                            modifier = Modifier.size(48.dp).testTag("news_font_size_increase"),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("news_font_size_increase"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                 Text(
@@ -895,9 +901,8 @@ fun LauncherSettingsScreen(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -906,13 +911,12 @@ fun LauncherSettingsScreen(
                         text = "${strings.newsBgOpacityTitle} ($bgOpacityPct%)",
                         style = MaterialTheme.typography.titleMedium,
                         color = PureWhite,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("news_bg_opacity_value"),
+                        modifier = Modifier.testTag("news_bg_opacity_value"),
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         TvFocusableSurface(
                             onClick = {
@@ -922,10 +926,10 @@ fun LauncherSettingsScreen(
                                 }
                             },
                             accentColor = accent,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(14.dp),
                             baseColor = Color.White.copy(alpha = 0.14f),
                             focusedColor = accent.copy(alpha = 0.55f),
-                            modifier = Modifier.size(48.dp).testTag("news_bg_opacity_decrease"),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("news_bg_opacity_decrease"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                 Text(
@@ -943,10 +947,10 @@ fun LauncherSettingsScreen(
                                 }
                             },
                             accentColor = accent,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(14.dp),
                             baseColor = Color.White.copy(alpha = 0.14f),
                             focusedColor = accent.copy(alpha = 0.55f),
-                            modifier = Modifier.size(48.dp).testTag("news_bg_opacity_increase"),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("news_bg_opacity_increase"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                 Text(

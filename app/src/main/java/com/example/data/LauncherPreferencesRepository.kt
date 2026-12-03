@@ -107,6 +107,8 @@ class LauncherPreferencesRepository(private val context: Context) {
         val NEWS_TICKER_TEXT_COLOR_HEX = longPreferencesKey("news_ticker_text_color_hex")
         val NEWS_TICKER_BG_COLOR_HEX = longPreferencesKey("news_ticker_bg_color_hex")
         val NEWS_TICKER_BG_ALPHA = floatPreferencesKey("news_ticker_bg_alpha")
+        val WALLPAPER_BG_COLOR_HEX = longPreferencesKey("wallpaper_bg_color_hex")
+        val SURFACE_BG_COLOR_HEX = longPreferencesKey("surface_bg_color_hex")
         val WEATHER_CARD_COLOR_HEX = longPreferencesKey("weather_card_color_hex")
         val WEATHER_CARD_ALPHA = floatPreferencesKey("weather_card_alpha")
         val PRAYER_CARD_COLOR_HEX = longPreferencesKey("prayer_card_color_hex")
@@ -186,6 +188,8 @@ class LauncherPreferencesRepository(private val context: Context) {
                 aiToolShortcuts = aiTools,
                 customAppOrder = appOrder,
                 hiddenPackages = hidden,
+                wallpaperBgColorHex = fastPrefs.getLong("wallpaper_bg_color_hex", def.wallpaperBgColorHex),
+                surfaceBgColorHex = fastPrefs.getLong("surface_bg_color_hex", def.surfaceBgColorHex),
                 weatherCardColorHex = fastPrefs.getLong("weather_card_color_hex", def.weatherCardColorHex),
                 weatherCardAlpha = fastPrefs.getFloat("weather_card_alpha", def.weatherCardAlpha),
                 prayerCardColorHex = fastPrefs.getLong("prayer_card_color_hex", def.prayerCardColorHex),
@@ -233,6 +237,8 @@ class LauncherPreferencesRepository(private val context: Context) {
                 .putString("ai_tool_shortcuts", updated.aiToolShortcuts.joinToString("|"))
                 .putString("custom_app_order", updated.customAppOrder.joinToString("|"))
                 .putString("hidden_packages", updated.hiddenPackages.joinToString("|"))
+                .putLong("wallpaper_bg_color_hex", updated.wallpaperBgColorHex)
+                .putLong("surface_bg_color_hex", updated.surfaceBgColorHex)
                 .putLong("weather_card_color_hex", updated.weatherCardColorHex)
                 .putFloat("weather_card_alpha", updated.weatherCardAlpha)
                 .putLong("prayer_card_color_hex", updated.prayerCardColorHex)
@@ -314,6 +320,8 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.NEWS_TICKER_TEXT_COLOR_HEX] = updated.newsTickerTextColorHex
             prefs[Keys.NEWS_TICKER_BG_COLOR_HEX] = updated.newsTickerBgColorHex
             prefs[Keys.NEWS_TICKER_BG_ALPHA] = updated.newsTickerBgAlpha.coerceIn(0.20f, 1.0f)
+            prefs[Keys.WALLPAPER_BG_COLOR_HEX] = updated.wallpaperBgColorHex
+            prefs[Keys.SURFACE_BG_COLOR_HEX] = updated.surfaceBgColorHex
             prefs[Keys.WEATHER_CARD_COLOR_HEX] = updated.weatherCardColorHex
             prefs[Keys.WEATHER_CARD_ALPHA] = if (updated.weatherCardAlpha < 0f) -1f else updated.weatherCardAlpha.coerceIn(0f, 0.95f)
             prefs[Keys.PRAYER_CARD_COLOR_HEX] = updated.prayerCardColorHex
@@ -465,6 +473,8 @@ class LauncherPreferencesRepository(private val context: Context) {
             newsTickerTextColorHex = prefs[Keys.NEWS_TICKER_TEXT_COLOR_HEX] ?: defaultSettings.newsTickerTextColorHex,
             newsTickerBgColorHex = prefs[Keys.NEWS_TICKER_BG_COLOR_HEX] ?: defaultSettings.newsTickerBgColorHex,
             newsTickerBgAlpha = (prefs[Keys.NEWS_TICKER_BG_ALPHA] ?: defaultSettings.newsTickerBgAlpha).coerceIn(0.20f, 1.0f),
+            wallpaperBgColorHex = prefs[Keys.WALLPAPER_BG_COLOR_HEX] ?: defaultSettings.wallpaperBgColorHex,
+            surfaceBgColorHex = prefs[Keys.SURFACE_BG_COLOR_HEX] ?: defaultSettings.surfaceBgColorHex,
             weatherCardColorHex = prefs[Keys.WEATHER_CARD_COLOR_HEX] ?: defaultSettings.weatherCardColorHex,
             weatherCardAlpha = (prefs[Keys.WEATHER_CARD_ALPHA] ?: defaultSettings.weatherCardAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
             prayerCardColorHex = prefs[Keys.PRAYER_CARD_COLOR_HEX] ?: defaultSettings.prayerCardColorHex,

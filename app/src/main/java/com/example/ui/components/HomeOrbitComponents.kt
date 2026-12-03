@@ -86,8 +86,8 @@ fun OrbitGreetingPill(
     val barHeight = if (isCompact) 36.dp else 42.dp
     Surface(
         shape = RoundedCornerShape(50),
-        color = Color(surfaceHex).copy(alpha = glassAlpha.coerceIn(0.24f, 0.88f)),
-        border = BorderStroke(1.2.dp, rimColor.copy(alpha = 0.72f)),
+        color = if (glassAlpha <= 0.01f) Color.Transparent else Color(surfaceHex).copy(alpha = glassAlpha.coerceIn(0.02f, 0.95f)),
+        border = BorderStroke(1.2.dp, rimColor.copy(alpha = if (glassAlpha <= 0.01f) 0.52f else 0.72f)),
         shadowElevation = if (glassAlpha < 0.08f) 0.dp else 4.dp,
         modifier = modifier.height(barHeight),
     ) {
@@ -129,7 +129,11 @@ fun OrbitLanguageCycleButton(
         onClick = onClick,
         accentColor = rimColor,
         shape = CircleShape,
-        baseColor = Color(surfaceHex).copy(alpha = (glassAlpha + 0.08f).coerceIn(0.28f, 0.90f)),
+        baseColor = if (glassAlpha <= 0.01f) {
+            Color.Transparent
+        } else {
+            Color(surfaceHex).copy(alpha = (glassAlpha + 0.08f).coerceIn(0.04f, 0.92f))
+        },
         focusedColor = rimColor.copy(alpha = 0.48f),
         baseBorderColor = rimColor.copy(alpha = 0.72f),
         modifier = modifier
@@ -179,7 +183,7 @@ fun ConcentricOrbitBackdrop(
         val middleR = baseR * 0.80f
         val innerR = baseR * 0.56f
 
-        val fillScale = (0.45f + glassAlpha * 0.55f).coerceIn(0.30f, 1f)
+        val fillScale = glassAlpha.coerceIn(0f, 0.95f)
 
         // Outer ambient atmospheric glow
         drawCircle(
