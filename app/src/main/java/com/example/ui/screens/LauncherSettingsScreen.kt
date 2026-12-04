@@ -491,7 +491,7 @@ fun LauncherSettingsScreen(
 
             GlassSettingCardRow(
                 title = strings.adhan,
-                subtitle = settings.customAdhanAudioName ?: strings.selectCustomAdhan,
+                subtitle = settings.customAdhanAudioName ?: strings.adhanDefaultChimeLabel,
                 leadingIcon = Icons.Rounded.Mosque,
                 trailingText = if (settings.adhanEnabled) strings.enabledLabel else strings.disabledLabel,
                 accentColor = accent,

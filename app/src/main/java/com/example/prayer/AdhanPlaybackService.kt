@@ -80,7 +80,7 @@ class AdhanPlaybackService : Service() {
                         stopSelf()
                     }
                     setOnErrorListener { _, _, _ ->
-                        playBuiltInChime()
+                        playBuiltInDefaultAdhan()
                         true
                     }
                     prepare()
@@ -92,7 +92,39 @@ class AdhanPlaybackService : Service() {
             if (startedCustom) return
         }
 
-        playBuiltInChime()
+        playBuiltInDefaultAdhan()
+    }
+
+    private fun playBuiltInDefaultAdhan() {
+        val startedDefault = runCatching {
+            val afd = resources.openRawResourceFd(R.raw.adhan_default)
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                setOnCompletionListener {
+                    stopPlayback()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+                setOnErrorListener { _, _, _ ->
+                    playBuiltInChime()
+                    true
+                }
+                prepare()
+                start()
+            }
+            mediaPlayer = mp
+            true
+        }.getOrDefault(false)
+        if (!startedDefault) {
+            playBuiltInChime()
+        }
     }
 
     private fun playBuiltInChime() {

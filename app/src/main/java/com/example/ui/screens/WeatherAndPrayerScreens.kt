@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -493,6 +494,7 @@ fun PrayerAndAdhanScreen(
                 modifier = Modifier.fillMaxWidth().testTag("adhan_audio_upload_card"),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val isDefaultSelected = settings.customAdhanAudioUri == null
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AudioFile, contentDescription = null, tint = accent)
                         Spacer(modifier = Modifier.width(10.dp))
@@ -501,12 +503,48 @@ fun PrayerAndAdhanScreen(
                             Text(
                                 text = settings.customAdhanAudioName ?: strings.adhanDefaultChimeLabel,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MutedSlate,
+                                color = if (isDefaultSelected) accent else MutedSlate,
                             )
                         }
-                        if (settings.customAdhanAudioUri != null) {
+                        if (!isDefaultSelected) {
                             IconButton(onClick = onClearCustomAdhan) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Reset audio", tint = MutedSlate)
+                            }
+                        }
+                    }
+
+                    TvFocusableSurface(
+                        onClick = onClearCustomAdhan,
+                        accentColor = accent,
+                        shape = RoundedCornerShape(12.dp),
+                        baseColor = if (isDefaultSelected) accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
+                        focusedColor = accent.copy(alpha = 0.42f),
+                        isSelected = isDefaultSelected,
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("use_default_adhan_btn"),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                        ) {
+                            Text(
+                                text = strings.adhanDefaultChimeLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (isDefaultSelected) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isDefaultSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
                     }

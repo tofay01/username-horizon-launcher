@@ -813,14 +813,25 @@ class HomeScreenTilesTest {
     @Test
     @Config(sdk = [34], qualifiers = "w960dp-h540dp-land")
     fun prayerAndAdhanScreen_showsAudioUploadButtonImmediatelyAtTop() {
-        val state = LauncherUiState(
-            settings = LauncherSettings(language = LauncherLanguage.AR),
-            prayerTimes = com.example.prayer.OfflinePrayerCalculator.calculate(36.75, 3.05, "Africa/Algiers", 19, "الجزائر"),
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val defaultBytes = context.resources.openRawResource(R.raw.adhan_default).use { it.readBytes() }
+        assertTrue("Expected bundled default Adhan MP3 resource to be > 1MB", defaultBytes.size > 1_000_000)
+
+        var defaultSelectedCalls = 0
+        val stateHolder = androidx.compose.runtime.mutableStateOf(
+            LauncherUiState(
+                settings = LauncherSettings(
+                    language = LauncherLanguage.AR,
+                    customAdhanAudioUri = "file:///data/user/0/com.example/files/adhan/custom.mp3",
+                    customAdhanAudioName = "custom_adhan.mp3",
+                ),
+                prayerTimes = com.example.prayer.OfflinePrayerCalculator.calculate(36.75, 3.05, "Africa/Algiers", 19, "الجزائر"),
+            )
         )
         composeRule.setContent {
             HorizonLauncherTheme {
                 com.example.ui.screens.PrayerAndAdhanScreen(
-                    state = state,
+                    state = stateHolder.value,
                     onBack = {},
                     onSyncGps = {},
                     onSearchCity = {},
@@ -828,14 +839,28 @@ class HomeScreenTilesTest {
                     onUpdateSettings = {},
                     onTogglePrayer = {},
                     onCustomAdhanPicked = {},
-                    onClearCustomAdhan = {},
+                    onClearCustomAdhan = {
+                        defaultSelectedCalls++
+                        stateHolder.value = stateHolder.value.copy(
+                            settings = stateHolder.value.settings.copy(
+                                customAdhanAudioUri = null,
+                                customAdhanAudioName = null,
+                            )
+                        )
+                    },
                     onTestOrStopAdhan = {},
                 )
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("use_default_adhan_btn").assertIsDisplayed()
         composeRule.onNodeWithTag("pick_adhan_audio_btn").assertIsDisplayed()
         composeRule.onNodeWithTag("test_adhan_btn").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("use_default_adhan_btn").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, defaultSelectedCalls)
+        assertEquals(null, stateHolder.value.settings.customAdhanAudioUri)
     }
 
     @Test

@@ -987,8 +987,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearCustomAdhanUri() {
-        updateSettings { s ->
-            s.copy(customAdhanAudioUri = null, customAdhanAudioName = null)
+        safeLaunch {
+            var latest: LauncherSettings? = null
+            prefsRepo.updateSettings { s ->
+                s.copy(
+                    customAdhanAudioUri = null,
+                    customAdhanAudioName = null,
+                    adhanEnabled = true,
+                    adhanMode = AdhanAlertMode.AUDIO_AND_NOTIFICATION,
+                ).also { latest = it }
+            }
+            val updated = latest ?: uiState.value.settings
+            prayerTimesFlow.value?.let { pt ->
+                adhanScheduler.scheduleDailyPrayers(pt, updated)
+            }
+            val strings = LauncherStrings.get(updated.language)
+            showStatus(strings.adhanDefaultChimeLabel)
         }
     }
 
