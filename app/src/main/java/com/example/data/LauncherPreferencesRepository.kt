@@ -109,6 +109,10 @@ class LauncherPreferencesRepository(private val context: Context) {
         val NEWS_TICKER_BG_ALPHA = floatPreferencesKey("news_ticker_bg_alpha")
         val WALLPAPER_BG_COLOR_HEX = longPreferencesKey("wallpaper_bg_color_hex")
         val SURFACE_BG_COLOR_HEX = longPreferencesKey("surface_bg_color_hex")
+        val DOCK_BG_COLOR_HEX = longPreferencesKey("dock_bg_color_hex")
+        val DOCK_BG_ALPHA = floatPreferencesKey("dock_bg_alpha")
+        val TOP_BAR_BG_COLOR_HEX = longPreferencesKey("top_bar_bg_color_hex")
+        val TOP_BAR_BG_ALPHA = floatPreferencesKey("top_bar_bg_alpha")
         val WEATHER_CARD_COLOR_HEX = longPreferencesKey("weather_card_color_hex")
         val WEATHER_CARD_ALPHA = floatPreferencesKey("weather_card_alpha")
         val PRAYER_CARD_COLOR_HEX = longPreferencesKey("prayer_card_color_hex")
@@ -190,6 +194,10 @@ class LauncherPreferencesRepository(private val context: Context) {
                 hiddenPackages = hidden,
                 wallpaperBgColorHex = fastPrefs.getLong("wallpaper_bg_color_hex", def.wallpaperBgColorHex),
                 surfaceBgColorHex = fastPrefs.getLong("surface_bg_color_hex", def.surfaceBgColorHex),
+                dockBgColorHex = fastPrefs.getLong("dock_bg_color_hex", def.dockBgColorHex),
+                dockBgAlpha = fastPrefs.getFloat("dock_bg_alpha", def.dockBgAlpha),
+                topBarBgColorHex = fastPrefs.getLong("top_bar_bg_color_hex", def.topBarBgColorHex),
+                topBarBgAlpha = fastPrefs.getFloat("top_bar_bg_alpha", def.topBarBgAlpha),
                 weatherCardColorHex = fastPrefs.getLong("weather_card_color_hex", def.weatherCardColorHex),
                 weatherCardAlpha = fastPrefs.getFloat("weather_card_alpha", def.weatherCardAlpha),
                 prayerCardColorHex = fastPrefs.getLong("prayer_card_color_hex", def.prayerCardColorHex),
@@ -239,6 +247,10 @@ class LauncherPreferencesRepository(private val context: Context) {
                 .putString("hidden_packages", updated.hiddenPackages.joinToString("|"))
                 .putLong("wallpaper_bg_color_hex", updated.wallpaperBgColorHex)
                 .putLong("surface_bg_color_hex", updated.surfaceBgColorHex)
+                .putLong("dock_bg_color_hex", updated.dockBgColorHex)
+                .putFloat("dock_bg_alpha", updated.dockBgAlpha)
+                .putLong("top_bar_bg_color_hex", updated.topBarBgColorHex)
+                .putFloat("top_bar_bg_alpha", updated.topBarBgAlpha)
                 .putLong("weather_card_color_hex", updated.weatherCardColorHex)
                 .putFloat("weather_card_alpha", updated.weatherCardAlpha)
                 .putLong("prayer_card_color_hex", updated.prayerCardColorHex)
@@ -322,6 +334,10 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.NEWS_TICKER_BG_ALPHA] = updated.newsTickerBgAlpha.coerceIn(0.20f, 1.0f)
             prefs[Keys.WALLPAPER_BG_COLOR_HEX] = updated.wallpaperBgColorHex
             prefs[Keys.SURFACE_BG_COLOR_HEX] = updated.surfaceBgColorHex
+            prefs[Keys.DOCK_BG_COLOR_HEX] = updated.dockBgColorHex
+            prefs[Keys.DOCK_BG_ALPHA] = if (updated.dockBgAlpha < 0f) -1f else updated.dockBgAlpha.coerceIn(0f, 0.95f)
+            prefs[Keys.TOP_BAR_BG_COLOR_HEX] = updated.topBarBgColorHex
+            prefs[Keys.TOP_BAR_BG_ALPHA] = if (updated.topBarBgAlpha < 0f) -1f else updated.topBarBgAlpha.coerceIn(0f, 0.95f)
             prefs[Keys.WEATHER_CARD_COLOR_HEX] = updated.weatherCardColorHex
             prefs[Keys.WEATHER_CARD_ALPHA] = if (updated.weatherCardAlpha < 0f) -1f else updated.weatherCardAlpha.coerceIn(0f, 0.95f)
             prefs[Keys.PRAYER_CARD_COLOR_HEX] = updated.prayerCardColorHex
@@ -475,6 +491,10 @@ class LauncherPreferencesRepository(private val context: Context) {
             newsTickerBgAlpha = (prefs[Keys.NEWS_TICKER_BG_ALPHA] ?: defaultSettings.newsTickerBgAlpha).coerceIn(0.20f, 1.0f),
             wallpaperBgColorHex = prefs[Keys.WALLPAPER_BG_COLOR_HEX] ?: defaultSettings.wallpaperBgColorHex,
             surfaceBgColorHex = prefs[Keys.SURFACE_BG_COLOR_HEX] ?: defaultSettings.surfaceBgColorHex,
+            dockBgColorHex = prefs[Keys.DOCK_BG_COLOR_HEX] ?: defaultSettings.dockBgColorHex,
+            dockBgAlpha = (prefs[Keys.DOCK_BG_ALPHA] ?: defaultSettings.dockBgAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
+            topBarBgColorHex = prefs[Keys.TOP_BAR_BG_COLOR_HEX] ?: defaultSettings.topBarBgColorHex,
+            topBarBgAlpha = (prefs[Keys.TOP_BAR_BG_ALPHA] ?: defaultSettings.topBarBgAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
             weatherCardColorHex = prefs[Keys.WEATHER_CARD_COLOR_HEX] ?: defaultSettings.weatherCardColorHex,
             weatherCardAlpha = (prefs[Keys.WEATHER_CARD_ALPHA] ?: defaultSettings.weatherCardAlpha).let { if (it < 0f) -1f else it.coerceIn(0f, 0.95f) },
             prayerCardColorHex = prefs[Keys.PRAYER_CARD_COLOR_HEX] ?: defaultSettings.prayerCardColorHex,

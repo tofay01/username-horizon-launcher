@@ -2376,7 +2376,7 @@ class HomeScreenTilesTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun backgroundAndSurfaceStyle_adjustsColorsAndTransparency_andDpadFocusHitsMinusPlusCleanly() {
+    fun unifiedStyleControlCard_adjustsFavoritesDockTopBarBackgroundAndCards_withDpadNavigation() {
         val stateHolder = androidx.compose.runtime.mutableStateOf(
             LauncherUiState(
                 settings = LauncherSettings(
@@ -2406,13 +2406,17 @@ class HomeScreenTilesTest {
         }
 
         composeRule.waitForIdle()
-        // 1. D-pad focus navigation in InfoCardsStyleControlCard:
-        // Focusing tab then pressing DirectionDown MUST land on info_card_alpha_decrease (never skip above)
+        // 1. D-pad navigation across 2-row targets -> − / + -> color swatches -> back up to −
+        composeRule.onNodeWithTag("info_cards_style_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("info_card_target_all")
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("info_card_target_all").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_target_favorites_dock").assertIsFocused()
 
         composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
@@ -2430,45 +2434,62 @@ class HomeScreenTilesTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("info_card_alpha_decrease").assertIsFocused()
 
-        // 2. BackgroundAndSurfaceStyleCard: Background dimming 0..100% & color + Dock/Bars opacity & color
-        composeRule.onNodeWithTag("bg_style_card").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("bg_style_target_wallpaper")
-            .performScrollTo()
-            .performSemanticsAction(SemanticsActions.RequestFocus)
+        // 2. Customize Favorites Dock independently (0% transparent + Emerald color)
+        composeRule.onNodeWithTag("info_card_target_favorites_dock").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bg_style_alpha_decrease").assertIsFocused()
-
-        // Increase wallpaper dim past 75% up to 100% and pick background color
-        repeat(16) {
-            composeRule.onNodeWithTag("bg_style_alpha_increase").performScrollTo().performClick()
+        composeRule.onNodeWithTag("info_card_color_FF064E3B").performScrollTo().performClick()
+        repeat(6) {
+            composeRule.onNodeWithTag("info_card_alpha_decrease").performScrollTo().performClick()
         }
         composeRule.waitForIdle()
-        assertEquals(1.0f, stateHolder.value.settings.wallpaperDimAlpha, 0.01f)
+        assertEquals(0xFF064E3B, stateHolder.value.settings.dockBgColorHex)
+        assertEquals(0f, stateHolder.value.settings.effectiveDockBgAlpha(), 0.01f)
+        assertEquals(
+            androidx.compose.ui.graphics.Color(0xFF064E3B),
+            stateHolder.value.settings.effectiveDockBgColor(),
+        )
 
-        composeRule.onNodeWithTag("bg_style_color_FF7F1D1D").performScrollTo().performClick()
+        // 3. Customize Top Icons Bar independently (Royal Indigo + 76% alpha)
+        composeRule.onNodeWithTag("info_card_target_top_bar").performScrollTo().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("info_card_color_FF1E3A8A").performScrollTo().performClick()
+        composeRule.onNodeWithTag("info_card_alpha_increase").performScrollTo().performClick()
+        composeRule.onNodeWithTag("info_card_alpha_increase").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0xFF1E3A8A, stateHolder.value.settings.topBarBgColorHex)
+        assertEquals(0.76f, stateHolder.value.settings.effectiveTopBarBgAlpha(), 0.01f)
+        assertEquals(
+            androidx.compose.ui.graphics.Color(0xFF1E3A8A),
+            stateHolder.value.settings.effectiveTopBarBgColor(),
+        )
+        // Verify Favorites Dock stays untouched when Top Bar is edited
+        assertEquals(0f, stateHolder.value.settings.effectiveDockBgAlpha(), 0.01f)
+
+        // 4. Customize Background dimming (0..100%) and backdrop color inside the same card
+        composeRule.onNodeWithTag("info_card_target_background").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        repeat(16) {
+            composeRule.onNodeWithTag("info_card_alpha_increase").performScrollTo().performClick()
+        }
+        composeRule.onNodeWithTag("info_card_color_FF7F1D1D").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(1.0f, stateHolder.value.settings.wallpaperDimAlpha, 0.01f)
         assertEquals(0xFF7F1D1D, stateHolder.value.settings.wallpaperBgColorHex)
         assertEquals(
             androidx.compose.ui.graphics.Color(0xFF7F1D1D),
             stateHolder.value.settings.effectiveWallpaperBgColor(),
         )
 
-        // Switch target to Dock & Bars, set custom color and 0% glass transparency
-        composeRule.onNodeWithTag("bg_style_target_dock_bars").performScrollTo().performClick()
+        // 5. Reset button clears Dock, Top Bar, Cards, and Background overrides back to defaults
+        composeRule.onNodeWithTag("info_card_reset_btn").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bg_style_color_FF064E3B").performScrollTo().performClick()
-        repeat(6) {
-            composeRule.onNodeWithTag("bg_style_alpha_decrease").performScrollTo().performClick()
-        }
-        composeRule.waitForIdle()
-        assertEquals(0xFF064E3B, stateHolder.value.settings.surfaceBgColorHex)
-        assertEquals(0f, stateHolder.value.settings.glassOpacity, 0.01f)
-        assertEquals(
-            androidx.compose.ui.graphics.Color(0xFF064E3B),
-            stateHolder.value.settings.effectiveSurfaceBgColor(),
-        )
+        val reset = stateHolder.value.settings
+        assertEquals(0L, reset.dockBgColorHex)
+        assertEquals(-1f, reset.dockBgAlpha, 0.001f)
+        assertEquals(0L, reset.topBarBgColorHex)
+        assertEquals(-1f, reset.topBarBgAlpha, 0.001f)
+        assertEquals(0L, reset.wallpaperBgColorHex)
+        assertEquals(0.25f, reset.wallpaperDimAlpha, 0.001f)
     }
 
 }

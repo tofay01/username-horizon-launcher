@@ -485,6 +485,10 @@ data class LauncherSettings(
     val newsTickerBgAlpha: Float = 0.86f,
     val wallpaperBgColorHex: Long = 0L,
     val surfaceBgColorHex: Long = 0L,
+    val dockBgColorHex: Long = 0L,
+    val dockBgAlpha: Float = -1f,
+    val topBarBgColorHex: Long = 0L,
+    val topBarBgAlpha: Float = -1f,
     val weatherCardColorHex: Long = 0L,
     val weatherCardAlpha: Float = -1f,
     val prayerCardColorHex: Long = 0L,
@@ -499,6 +503,28 @@ data class LauncherSettings(
 
     fun effectiveSurfaceBgColor(): Color =
         Color(if (surfaceBgColorHex != 0L) surfaceBgColorHex else themePreset.surfaceHex)
+
+    fun effectiveDockBgColor(): Color = Color(
+        when {
+            dockBgColorHex != 0L -> dockBgColorHex
+            surfaceBgColorHex != 0L -> surfaceBgColorHex
+            else -> themePreset.surfaceHex
+        }
+    )
+
+    fun effectiveDockBgAlpha(): Float =
+        (if (dockBgAlpha >= 0f) dockBgAlpha else glassOpacity).coerceIn(0f, 0.95f)
+
+    fun effectiveTopBarBgColor(): Color = Color(
+        when {
+            topBarBgColorHex != 0L -> topBarBgColorHex
+            surfaceBgColorHex != 0L -> surfaceBgColorHex
+            else -> themePreset.surfaceHex
+        }
+    )
+
+    fun effectiveTopBarBgAlpha(): Float =
+        (if (topBarBgAlpha >= 0f) topBarBgAlpha else glassOpacity).coerceIn(0f, 0.95f)
 
     fun effectiveWeatherCardColor(): Color =
         Color(if (weatherCardColorHex != 0L) weatherCardColorHex else themePreset.surfaceHex)

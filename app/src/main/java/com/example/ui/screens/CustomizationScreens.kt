@@ -978,7 +978,6 @@ fun ThemeAndWallpaperScreen(
             ) {
                 val dimDecreaseFocus = remember { FocusRequester() }
                 val dimIncreaseFocus = remember { FocusRequester() }
-                val wallpaperDefaultColorFocus = remember { FocusRequester() }
 
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -1019,7 +1018,6 @@ fun ThemeAndWallpaperScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .focusProperties { down = wallpaperDefaultColorFocus }
                                 .testTag("wallpaper_dim_decrease"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -1046,7 +1044,6 @@ fun ThemeAndWallpaperScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .focusProperties { down = wallpaperDefaultColorFocus }
                                 .testTag("wallpaper_dim_increase"),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -1069,70 +1066,6 @@ fun ThemeAndWallpaperScreen(
                             .focusProperties { canFocus = false }
                             .testTag("wallpaper_dim_slider"),
                     )
-
-                    Text(
-                        text = strings.wallpaperBgColorTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PureWhite,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        val defaultSelected = settings.wallpaperBgColorHex == 0L
-                        TvFocusableSurface(
-                            onClick = { onUpdateSettings { it.copy(wallpaperBgColorHex = 0L) } },
-                            accentColor = accent,
-                            shape = RoundedCornerShape(24.dp),
-                            baseColor = DeepSpaceBlack.copy(alpha = 0.90f),
-                            focusedColor = accent.copy(alpha = 0.45f),
-                            isSelected = defaultSelected,
-                            focusRequester = wallpaperDefaultColorFocus,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .focusProperties { up = dimDecreaseFocus }
-                                .testTag("wallpaper_bg_color_default"),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            ) {
-                                Text(
-                                    text = strings.wallpaperBgDefaultLabel,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = if (defaultSelected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = PureWhite,
-                                )
-                            }
-                        }
-                        InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
-                            val selected = settings.wallpaperBgColorHex == hex
-                            val hexTag = java.lang.Long.toHexString(hex).uppercase()
-                            TvFocusableSurface(
-                                onClick = { onUpdateSettings { it.copy(wallpaperBgColorHex = hex) } },
-                                accentColor = PureWhite,
-                                shape = CircleShape,
-                                baseColor = Color(hex),
-                                focusedColor = Color(hex),
-                                isSelected = selected,
-                                modifier = Modifier.size(48.dp).testTag("wallpaper_bg_color_$hexTag"),
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(Color(hex)),
-                                ) {
-                                    if (selected) {
-                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhite)
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -1222,7 +1155,6 @@ fun ThemeAndWallpaperScreen(
 
             val glassDecreaseFocus = remember { FocusRequester() }
             val radiusDecreaseFocus = remember { FocusRequester() }
-            val surfaceThemeColorFocus = remember { FocusRequester() }
             val iconShapeFirstFocus = remember { FocusRequester() }
 
             Text(strings.iconShapeTitle, style = MaterialTheme.typography.titleMedium, color = accent)
@@ -1244,7 +1176,7 @@ fun ThemeAndWallpaperScreen(
                 tagSuffixProvider = { it.id },
             )
 
-            // Card & Bar Transparency, Color & Corner Radius
+            // Card Transparency & Corner Radius
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = GlassBlue.copy(alpha = 0.50f),
@@ -1365,7 +1297,6 @@ fun ThemeAndWallpaperScreen(
                                 .height(48.dp)
                                 .focusProperties {
                                     up = glassDecreaseFocus
-                                    down = surfaceThemeColorFocus
                                 }
                                 .testTag("card_radius_decrease"),
                         ) {
@@ -1392,7 +1323,6 @@ fun ThemeAndWallpaperScreen(
                                 .height(48.dp)
                                 .focusProperties {
                                     up = glassDecreaseFocus
-                                    down = surfaceThemeColorFocus
                                 }
                                 .testTag("card_radius_increase"),
                         ) {
@@ -1412,70 +1342,6 @@ fun ThemeAndWallpaperScreen(
                         colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
                         modifier = Modifier.focusProperties { canFocus = false },
                     )
-
-                    Text(
-                        text = strings.surfaceBgColorTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PureWhite,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        val followThemeSelected = settings.surfaceBgColorHex == 0L
-                        TvFocusableSurface(
-                            onClick = { onUpdateSettings { it.copy(surfaceBgColorHex = 0L) } },
-                            accentColor = accent,
-                            shape = RoundedCornerShape(24.dp),
-                            baseColor = Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f),
-                            focusedColor = accent.copy(alpha = 0.45f),
-                            isSelected = followThemeSelected,
-                            focusRequester = surfaceThemeColorFocus,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .focusProperties { up = radiusDecreaseFocus }
-                                .testTag("surface_bg_color_theme"),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            ) {
-                                Text(
-                                    text = strings.infoCardsFollowThemeColor,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = if (followThemeSelected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = PureWhite,
-                                )
-                            }
-                        }
-                        InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
-                            val selected = settings.surfaceBgColorHex == hex
-                            val hexTag = java.lang.Long.toHexString(hex).uppercase()
-                            TvFocusableSurface(
-                                onClick = { onUpdateSettings { it.copy(surfaceBgColorHex = hex) } },
-                                accentColor = PureWhite,
-                                shape = CircleShape,
-                                baseColor = Color(hex),
-                                focusedColor = Color(hex),
-                                isSelected = selected,
-                                modifier = Modifier.size(48.dp).testTag("surface_bg_color_$hexTag"),
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(Color(hex)),
-                                ) {
-                                    if (selected) {
-                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = PureWhite)
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
 

@@ -1243,6 +1243,9 @@ enum class InfoCardStyleTarget(val id: String) {
     WEATHER("weather"),
     PRAYER("prayer"),
     CALENDAR("calendar"),
+    FAVORITES_DOCK("favorites_dock"),
+    TOP_BAR("top_bar"),
+    BACKGROUND("background"),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1255,43 +1258,72 @@ fun InfoCardsStyleControlCard(
     modifier: Modifier = Modifier,
 ) {
     var selectedTarget by remember { mutableStateOf(InfoCardStyleTarget.ALL) }
+    val isBackground = selectedTarget == InfoCardStyleTarget.BACKGROUND
+    val maxPct = if (isBackground) 100 else 95
+    val stepPct = if (isBackground) 5 else 10
 
     val currentAlphaFloat = when (selectedTarget) {
         InfoCardStyleTarget.ALL, InfoCardStyleTarget.WEATHER -> settings.effectiveWeatherCardAlpha()
         InfoCardStyleTarget.PRAYER -> settings.effectivePrayerCardAlpha()
         InfoCardStyleTarget.CALENDAR -> settings.effectiveCalendarCardAlpha()
+        InfoCardStyleTarget.FAVORITES_DOCK -> settings.effectiveDockBgAlpha()
+        InfoCardStyleTarget.TOP_BAR -> settings.effectiveTopBarBgAlpha()
+        InfoCardStyleTarget.BACKGROUND -> settings.wallpaperDimAlpha.coerceIn(0f, 1f)
     }
-    val currentAlphaPercent = (currentAlphaFloat * 100f).roundToInt().coerceIn(0, 95)
+    val currentAlphaPercent = (currentAlphaFloat * 100f).roundToInt().coerceIn(0, maxPct)
 
     val currentColorHex = when (selectedTarget) {
         InfoCardStyleTarget.ALL -> {
             val w = settings.weatherCardColorHex
-            if (w == settings.prayerCardColorHex && w == settings.calendarCardColorHex) w else -1L
+            if (w == settings.prayerCardColorHex &&
+                w == settings.calendarCardColorHex &&
+                w == settings.dockBgColorHex &&
+                w == settings.topBarBgColorHex
+            ) {
+                w
+            } else {
+                -1L
+            }
         }
         InfoCardStyleTarget.WEATHER -> settings.weatherCardColorHex
         InfoCardStyleTarget.PRAYER -> settings.prayerCardColorHex
         InfoCardStyleTarget.CALENDAR -> settings.calendarCardColorHex
+        InfoCardStyleTarget.FAVORITES_DOCK -> settings.dockBgColorHex
+        InfoCardStyleTarget.TOP_BAR -> settings.topBarBgColorHex
+        InfoCardStyleTarget.BACKGROUND -> settings.wallpaperBgColorHex
     }
 
     val hasAnyOverride = settings.weatherCardColorHex != 0L ||
         settings.prayerCardColorHex != 0L ||
         settings.calendarCardColorHex != 0L ||
+        settings.dockBgColorHex != 0L ||
+        settings.topBarBgColorHex != 0L ||
+        settings.surfaceBgColorHex != 0L ||
+        settings.wallpaperBgColorHex != 0L ||
         settings.weatherCardAlpha >= 0f ||
         settings.prayerCardAlpha >= 0f ||
-        settings.calendarCardAlpha >= 0f
+        settings.calendarCardAlpha >= 0f ||
+        settings.dockBgAlpha >= 0f ||
+        settings.topBarBgAlpha >= 0f ||
+        kotlin.math.abs(settings.wallpaperDimAlpha - 0.25f) > 0.01f
 
     fun applyAlpha(nextAlpha: Float) {
-        val clamped = nextAlpha.coerceIn(0f, 0.95f)
+        val clamped = nextAlpha.coerceIn(0f, maxPct / 100f)
         onUpdateSettings { s ->
             when (selectedTarget) {
                 InfoCardStyleTarget.ALL -> s.copy(
                     weatherCardAlpha = clamped,
                     prayerCardAlpha = clamped,
                     calendarCardAlpha = clamped,
+                    dockBgAlpha = clamped,
+                    topBarBgAlpha = clamped,
                 )
                 InfoCardStyleTarget.WEATHER -> s.copy(weatherCardAlpha = clamped)
                 InfoCardStyleTarget.PRAYER -> s.copy(prayerCardAlpha = clamped)
                 InfoCardStyleTarget.CALENDAR -> s.copy(calendarCardAlpha = clamped)
+                InfoCardStyleTarget.FAVORITES_DOCK -> s.copy(dockBgAlpha = clamped)
+                InfoCardStyleTarget.TOP_BAR -> s.copy(topBarBgAlpha = clamped)
+                InfoCardStyleTarget.BACKGROUND -> s.copy(wallpaperDimAlpha = clamped)
             }
         }
     }
@@ -1303,18 +1335,49 @@ fun InfoCardsStyleControlCard(
                     weatherCardColorHex = hex,
                     prayerCardColorHex = hex,
                     calendarCardColorHex = hex,
+                    dockBgColorHex = hex,
+                    topBarBgColorHex = hex,
+                    surfaceBgColorHex = hex,
                 )
                 InfoCardStyleTarget.WEATHER -> s.copy(weatherCardColorHex = hex)
                 InfoCardStyleTarget.PRAYER -> s.copy(prayerCardColorHex = hex)
                 InfoCardStyleTarget.CALENDAR -> s.copy(calendarCardColorHex = hex)
+                InfoCardStyleTarget.FAVORITES_DOCK -> s.copy(dockBgColorHex = hex)
+                InfoCardStyleTarget.TOP_BAR -> s.copy(topBarBgColorHex = hex)
+                InfoCardStyleTarget.BACKGROUND -> s.copy(wallpaperBgColorHex = hex)
             }
+        }
+    }
+
+    val targetLabel: (InfoCardStyleTarget) -> String = { target ->
+        when (target) {
+            InfoCardStyleTarget.ALL -> strings.infoCardsTargetAll
+            InfoCardStyleTarget.WEATHER -> strings.infoCardsTargetWeather
+            InfoCardStyleTarget.PRAYER -> strings.infoCardsTargetPrayer
+            InfoCardStyleTarget.CALENDAR -> strings.infoCardsTargetCalendar
+            InfoCardStyleTarget.FAVORITES_DOCK -> strings.infoCardsTargetFavoritesDock
+            InfoCardStyleTarget.TOP_BAR -> strings.infoCardsTargetTopBar
+            InfoCardStyleTarget.BACKGROUND -> strings.infoCardsTargetBackground
         }
     }
 
     val decreaseFocus = remember { FocusRequester() }
     val increaseFocus = remember { FocusRequester() }
-    val firstTargetFocus = remember { FocusRequester() }
+    val row1FirstFocus = remember { FocusRequester() }
+    val row2FirstFocus = remember { FocusRequester() }
     val themeColorFocus = remember { FocusRequester() }
+
+    val row1Targets = listOf(
+        InfoCardStyleTarget.ALL,
+        InfoCardStyleTarget.WEATHER,
+        InfoCardStyleTarget.PRAYER,
+        InfoCardStyleTarget.CALENDAR,
+    )
+    val row2Targets = listOf(
+        InfoCardStyleTarget.FAVORITES_DOCK,
+        InfoCardStyleTarget.TOP_BAR,
+        InfoCardStyleTarget.BACKGROUND,
+    )
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -1351,6 +1414,13 @@ fun InfoCardsStyleControlCard(
                                     prayerCardAlpha = -1f,
                                     calendarCardColorHex = 0L,
                                     calendarCardAlpha = -1f,
+                                    dockBgColorHex = 0L,
+                                    dockBgAlpha = -1f,
+                                    topBarBgColorHex = 0L,
+                                    topBarBgAlpha = -1f,
+                                    surfaceBgColorHex = 0L,
+                                    wallpaperBgColorHex = 0L,
+                                    wallpaperDimAlpha = 0.25f,
                                 )
                             }
                         },
@@ -1370,36 +1440,97 @@ fun InfoCardsStyleControlCard(
                 }
             }
 
-            // Target selector: All / Weather / Adhan / Calendar
-            GlassSegmentedSelector(
-                options = InfoCardStyleTarget.entries,
-                selected = selectedTarget,
-                labelProvider = { target ->
-                    when (target) {
-                        InfoCardStyleTarget.ALL -> strings.infoCardsTargetAll
-                        InfoCardStyleTarget.WEATHER -> strings.infoCardsTargetWeather
-                        InfoCardStyleTarget.PRAYER -> strings.infoCardsTargetPrayer
-                        InfoCardStyleTarget.CALENDAR -> strings.infoCardsTargetCalendar
+            // Target selector Row 1: All / Weather / Adhan / Calendar
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                row1Targets.forEachIndexed { idx, target ->
+                    val isSelected = selectedTarget == target
+                    TvFocusableSurface(
+                        onClick = { selectedTarget = target },
+                        accentColor = accentColor,
+                        shape = RoundedCornerShape(14.dp),
+                        baseColor = GlassBlue.copy(alpha = 0.48f),
+                        focusedColor = accentColor.copy(alpha = 0.50f),
+                        isSelected = isSelected,
+                        focusRequester = if (idx == 0) row1FirstFocus else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .focusProperties { down = row2FirstFocus }
+                            .testTag("info_card_target_${target.id}"),
+                    ) { isFocused ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                        ) {
+                            Text(
+                                text = targetLabel(target),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (isFocused || isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                },
-                accentColor = accentColor,
-                onSelect = { selectedTarget = it },
-                testTagPrefix = "info_card_target",
-                firstItemFocusRequester = firstTargetFocus,
-                downFocusRequester = decreaseFocus,
-                tagSuffixProvider = { it.id },
-            )
+                }
+            }
 
-            // Transparency / Opacity controls (full-width − / + buttons + non-focusable touch slider)
+            // Target selector Row 2: Favorites Dock / Top Bar / Background
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                row2Targets.forEachIndexed { idx, target ->
+                    val isSelected = selectedTarget == target
+                    TvFocusableSurface(
+                        onClick = { selectedTarget = target },
+                        accentColor = accentColor,
+                        shape = RoundedCornerShape(14.dp),
+                        baseColor = GlassBlue.copy(alpha = 0.48f),
+                        focusedColor = accentColor.copy(alpha = 0.50f),
+                        isSelected = isSelected,
+                        focusRequester = if (idx == 0) row2FirstFocus else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .focusProperties {
+                                up = row1FirstFocus
+                                down = decreaseFocus
+                            }
+                            .testTag("info_card_target_${target.id}"),
+                    ) { isFocused ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                        ) {
+                            Text(
+                                text = targetLabel(target),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (isFocused || isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Transparency / Dimming controls (full-width − / + buttons + non-focusable touch slider)
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "${strings.infoCardsOpacityTitle} ($currentAlphaPercent%)",
+                    text = "${if (isBackground) strings.wallpaperDimTitle else strings.infoCardsOpacityTitle} ($currentAlphaPercent%)",
                     style = MaterialTheme.typography.titleMedium,
                     color = PureWhite,
                     modifier = Modifier.testTag("info_card_alpha_value"),
                 )
                 Text(
-                    text = strings.infoCardsOpacityHint,
+                    text = if (isBackground) strings.wallpaperDimHint else strings.infoCardsOpacityHint,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MutedSlate,
                 )
@@ -1411,7 +1542,7 @@ fun InfoCardsStyleControlCard(
             ) {
                 TvFocusableSurface(
                     onClick = {
-                        val nextPct = (currentAlphaPercent - 10).coerceIn(0, 95)
+                        val nextPct = (currentAlphaPercent - stepPct).coerceIn(0, maxPct)
                         applyAlpha(nextPct / 100f)
                     },
                     accentColor = accentColor,
@@ -1423,7 +1554,7 @@ fun InfoCardsStyleControlCard(
                         .weight(1f)
                         .height(48.dp)
                         .focusProperties {
-                            up = firstTargetFocus
+                            up = row2FirstFocus
                             down = themeColorFocus
                         }
                         .testTag("info_card_alpha_decrease"),
@@ -1438,7 +1569,7 @@ fun InfoCardsStyleControlCard(
                 }
                 TvFocusableSurface(
                     onClick = {
-                        val nextPct = (currentAlphaPercent + 10).coerceIn(0, 95)
+                        val nextPct = (currentAlphaPercent + stepPct).coerceIn(0, maxPct)
                         applyAlpha(nextPct / 100f)
                     },
                     accentColor = accentColor,
@@ -1450,7 +1581,7 @@ fun InfoCardsStyleControlCard(
                         .weight(1f)
                         .height(48.dp)
                         .focusProperties {
-                            up = firstTargetFocus
+                            up = row2FirstFocus
                             down = themeColorFocus
                         }
                         .testTag("info_card_alpha_increase"),
@@ -1467,16 +1598,16 @@ fun InfoCardsStyleControlCard(
             Slider(
                 value = currentAlphaFloat,
                 onValueChange = { applyAlpha(it) },
-                valueRange = 0f..0.95f,
+                valueRange = 0f..(maxPct / 100f),
                 colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
                 modifier = Modifier
                     .focusProperties { canFocus = false }
                     .testTag("info_card_alpha_slider"),
             )
 
-            // Card background color swatches
+            // Color swatches for the selected target
             Text(
-                text = strings.infoCardsBgColorTitle,
+                text = if (isBackground) strings.wallpaperBgColorTitle else strings.infoCardsBgColorTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = PureWhite,
             )
@@ -1490,7 +1621,11 @@ fun InfoCardsStyleControlCard(
                     onClick = { applyColor(0L) },
                     accentColor = accentColor,
                     shape = RoundedCornerShape(24.dp),
-                    baseColor = Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f),
+                    baseColor = if (isBackground) {
+                        DeepSpaceBlack.copy(alpha = 0.90f)
+                    } else {
+                        Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f)
+                    },
                     focusedColor = accentColor.copy(alpha = 0.45f),
                     isSelected = followThemeSelected,
                     focusRequester = themeColorFocus,
@@ -1504,7 +1639,7 @@ fun InfoCardsStyleControlCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     ) {
                         Text(
-                            text = strings.infoCardsFollowThemeColor,
+                            text = if (isBackground) strings.wallpaperBgDefaultLabel else strings.infoCardsFollowThemeColor,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = if (followThemeSelected) FontWeight.Bold else FontWeight.Medium
                             ),
@@ -1546,287 +1681,6 @@ fun InfoCardsStyleControlCard(
     }
 }
 
-enum class BackgroundStyleTarget(val id: String) {
-    WALLPAPER("wallpaper"),
-    DOCK_BARS("dock_bars"),
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun BackgroundAndSurfaceStyleCard(
-    settings: LauncherSettings,
-    strings: LocalizedStrings,
-    accentColor: Color,
-    onUpdateSettings: ((LauncherSettings) -> LauncherSettings) -> Unit,
-    testTagPrefix: String = "bg_style",
-    modifier: Modifier = Modifier,
-) {
-    var selectedTarget by remember { mutableStateOf(BackgroundStyleTarget.WALLPAPER) }
-    val firstTargetFocus = remember { FocusRequester() }
-    val decreaseFocus = remember { FocusRequester() }
-    val increaseFocus = remember { FocusRequester() }
-    val defaultColorFocus = remember { FocusRequester() }
-
-    val isWallpaper = selectedTarget == BackgroundStyleTarget.WALLPAPER
-    val currentAlphaFloat = if (isWallpaper) {
-        settings.wallpaperDimAlpha.coerceIn(0f, 1f)
-    } else {
-        settings.glassOpacity.coerceIn(0f, 0.95f)
-    }
-    val maxPct = if (isWallpaper) 100 else 95
-    val stepPct = if (isWallpaper) 5 else 10
-    val currentAlphaPercent = (currentAlphaFloat * 100f).roundToInt().coerceIn(0, maxPct)
-    val currentColorHex = if (isWallpaper) settings.wallpaperBgColorHex else settings.surfaceBgColorHex
-    val hasOverride = settings.wallpaperBgColorHex != 0L ||
-        settings.surfaceBgColorHex != 0L ||
-        kotlin.math.abs(settings.wallpaperDimAlpha - 0.25f) > 0.01f
-
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = GlassBlue.copy(alpha = 0.52f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-        modifier = modifier.fillMaxWidth().testTag("${testTagPrefix}_card"),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 42.dp),
-            ) {
-                Text(
-                    text = "${strings.wallpaperBgColorTitle} & ${strings.infoCardsTargetDockBars}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = accentColor,
-                    modifier = Modifier.weight(1f),
-                )
-                if (hasOverride) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TvFocusableSurface(
-                        onClick = {
-                            onUpdateSettings { s ->
-                                s.copy(
-                                    wallpaperBgColorHex = 0L,
-                                    wallpaperDimAlpha = 0.25f,
-                                    surfaceBgColorHex = 0L,
-                                    glassOpacity = 0.56f,
-                                )
-                            }
-                        },
-                        accentColor = accentColor,
-                        shape = RoundedCornerShape(10.dp),
-                        baseColor = Color.White.copy(alpha = 0.12f),
-                        focusedColor = accentColor.copy(alpha = 0.45f),
-                        modifier = Modifier.testTag("${testTagPrefix}_reset_btn"),
-                    ) {
-                        Text(
-                            text = strings.infoCardsResetDefaultBtn,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = PureWhite,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-            }
-
-            GlassSegmentedSelector(
-                options = BackgroundStyleTarget.entries,
-                selected = selectedTarget,
-                labelProvider = { target ->
-                    when (target) {
-                        BackgroundStyleTarget.WALLPAPER -> strings.infoCardsTargetBackground
-                        BackgroundStyleTarget.DOCK_BARS -> strings.infoCardsTargetDockBars
-                    }
-                },
-                accentColor = accentColor,
-                onSelect = { selectedTarget = it },
-                testTagPrefix = "${testTagPrefix}_target",
-                firstItemFocusRequester = firstTargetFocus,
-                downFocusRequester = decreaseFocus,
-                tagSuffixProvider = { it.id },
-            )
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "${if (isWallpaper) strings.wallpaperDimTitle else strings.cardTransparencyTitle} ($currentAlphaPercent%)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PureWhite,
-                    modifier = Modifier.testTag("${testTagPrefix}_alpha_value"),
-                )
-                Text(
-                    text = if (isWallpaper) strings.wallpaperDimHint else strings.cardTransparencyHint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MutedSlate,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                TvFocusableSurface(
-                    onClick = {
-                        val nextAlpha = ((currentAlphaPercent - stepPct).coerceIn(0, maxPct)) / 100f
-                        onUpdateSettings { s ->
-                            if (isWallpaper) s.copy(wallpaperDimAlpha = nextAlpha) else s.copy(glassOpacity = nextAlpha)
-                        }
-                    },
-                    accentColor = accentColor,
-                    shape = RoundedCornerShape(14.dp),
-                    baseColor = Color.White.copy(alpha = 0.14f),
-                    focusedColor = accentColor.copy(alpha = 0.55f),
-                    focusRequester = decreaseFocus,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .focusProperties {
-                            up = firstTargetFocus
-                            down = defaultColorFocus
-                        }
-                        .testTag("${testTagPrefix}_alpha_decrease"),
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            text = "−",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite,
-                        )
-                    }
-                }
-                TvFocusableSurface(
-                    onClick = {
-                        val nextAlpha = ((currentAlphaPercent + stepPct).coerceIn(0, maxPct)) / 100f
-                        onUpdateSettings { s ->
-                            if (isWallpaper) s.copy(wallpaperDimAlpha = nextAlpha) else s.copy(glassOpacity = nextAlpha)
-                        }
-                    },
-                    accentColor = accentColor,
-                    shape = RoundedCornerShape(14.dp),
-                    baseColor = Color.White.copy(alpha = 0.14f),
-                    focusedColor = accentColor.copy(alpha = 0.55f),
-                    focusRequester = increaseFocus,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .focusProperties {
-                            up = firstTargetFocus
-                            down = defaultColorFocus
-                        }
-                        .testTag("${testTagPrefix}_alpha_increase"),
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            text = "+",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite,
-                        )
-                    }
-                }
-            }
-
-            Slider(
-                value = currentAlphaFloat,
-                onValueChange = { next ->
-                    val clamped = next.coerceIn(0f, maxPct / 100f)
-                    onUpdateSettings { s ->
-                        if (isWallpaper) s.copy(wallpaperDimAlpha = clamped) else s.copy(glassOpacity = clamped)
-                    }
-                },
-                valueRange = 0f..(maxPct / 100f),
-                colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor),
-                modifier = Modifier
-                    .focusProperties { canFocus = false }
-                    .testTag("${testTagPrefix}_alpha_slider"),
-            )
-
-            Text(
-                text = if (isWallpaper) strings.wallpaperBgColorTitle else strings.surfaceBgColorTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = PureWhite,
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val defaultSelected = currentColorHex == 0L
-                TvFocusableSurface(
-                    onClick = {
-                        onUpdateSettings { s ->
-                            if (isWallpaper) s.copy(wallpaperBgColorHex = 0L) else s.copy(surfaceBgColorHex = 0L)
-                        }
-                    },
-                    accentColor = accentColor,
-                    shape = RoundedCornerShape(24.dp),
-                    baseColor = if (isWallpaper) {
-                        DeepSpaceBlack.copy(alpha = 0.90f)
-                    } else {
-                        Color(settings.themePreset.surfaceHex).copy(alpha = 0.85f)
-                    },
-                    focusedColor = accentColor.copy(alpha = 0.45f),
-                    isSelected = defaultSelected,
-                    focusRequester = defaultColorFocus,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .focusProperties { up = decreaseFocus }
-                        .testTag("${testTagPrefix}_color_default"),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            text = if (isWallpaper) strings.wallpaperBgDefaultLabel else strings.infoCardsFollowThemeColor,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (defaultSelected) FontWeight.Bold else FontWeight.Medium
-                            ),
-                            color = PureWhite,
-                        )
-                    }
-                }
-                InfoCardDefaults.CARD_COLOR_SWATCHES.forEach { hex ->
-                    val selected = currentColorHex == hex
-                    val hexTag = java.lang.Long.toHexString(hex).uppercase()
-                    TvFocusableSurface(
-                        onClick = {
-                            onUpdateSettings { s ->
-                                if (isWallpaper) s.copy(wallpaperBgColorHex = hex) else s.copy(surfaceBgColorHex = hex)
-                            }
-                        },
-                        accentColor = PureWhite,
-                        shape = CircleShape,
-                        baseColor = Color(hex),
-                        focusedColor = Color(hex),
-                        isSelected = selected,
-                        modifier = Modifier.size(48.dp).testTag("${testTagPrefix}_color_$hexTag"),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .background(Color(hex)),
-                        ) {
-                            if (selected) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = PureWhite,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 fun buildFuturisticDockPath(
     size: Size,

@@ -252,6 +252,13 @@ fun HomeScreen(
             }
             val pillGlassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
             val effectiveSurfaceHex = if (settings.surfaceBgColorHex != 0L) settings.surfaceBgColorHex else settings.themePreset.surfaceHex
+            val topBarGlassAlpha = settings.effectiveTopBarBgAlpha()
+            val topBarSurfaceHex = when {
+                settings.topBarBgColorHex != 0L -> settings.topBarBgColorHex
+                settings.surfaceBgColorHex != 0L -> settings.surfaceBgColorHex
+                else -> settings.themePreset.surfaceHex
+            }
+            val dockSurfaceColor = settings.effectiveDockBgColor()
             val dockTitle = if (settings.customSectionTitle.isBlank() || settings.customSectionTitle == "HORIZON PRO") {
                 strings.favoritesDockTitle
             } else {
@@ -289,7 +296,7 @@ fun HomeScreen(
             val perRow = if (isCompactWidth) minOf(settings.appsPerRow, 4) else settings.appsPerRow
             val favoriteRows = state.favoriteApps.chunked(perRow)
             val centerFocusIdx = if (favoriteRows.isNotEmpty()) (favoriteRows[0].size - 1) / 2 else 0
-            val dockGlassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
+            val dockGlassAlpha = settings.effectiveDockBgAlpha()
             val tileSpacing = ((if (!isCompactWidth && (settings.iconSize == AppIconSize.LARGE || perRow >= 7)) 6f else 8f) * dockScale).dp
             val useScroll = isCompactWidth || settings.rowsBelowFavorites > 0 || favoriteRows.size > 1
             var showCalendarInLeftSlot by rememberSaveable(settings.showCalendarWidget) {
@@ -642,8 +649,8 @@ fun HomeScreen(
                             ) {
                                 OrbitGreetingPill(
                                     text = state.greetingText,
-                                    surfaceHex = effectiveSurfaceHex,
-                                    glassAlpha = pillGlassAlpha,
+                                    surfaceHex = topBarSurfaceHex,
+                                    glassAlpha = topBarGlassAlpha,
                                     accent = accent,
                                     enhancedContrast = settings.enhancedContrast,
                                     isCompact = isCompactWidth,
@@ -749,7 +756,7 @@ fun HomeScreen(
                                         baseColor = if (dockGlassAlpha <= 0.01f) {
                                             Color.Transparent
                                         } else {
-                                            Color(effectiveSurfaceHex).copy(alpha = (dockGlassAlpha * 0.65f).coerceIn(0.02f, 0.75f))
+                                            dockSurfaceColor.copy(alpha = (dockGlassAlpha * 0.65f).coerceIn(0.02f, 0.75f))
                                         },
                                         baseBorderColor = accent.copy(alpha = 0.45f),
                                         modifier = Modifier
@@ -824,7 +831,7 @@ fun HomeScreen(
                     ) {
                         when (settings.dockStyle) {
                             DockStyle.FLOATING_GLASS -> FuturisticDockContainer(
-                                surfaceColor = Color(effectiveSurfaceHex),
+                                surfaceColor = dockSurfaceColor,
                                 glassAlpha = dockGlassAlpha,
                                 accentColor = accent,
                                 crestHeight = crestHeightDp,
@@ -836,15 +843,27 @@ fun HomeScreen(
                             }
                             DockStyle.FULL_WIDTH -> Surface(
                                 shape = RoundedCornerShape(0.dp),
-                                color = if (dockGlassAlpha <= 0.01f) Color.Transparent else Color(effectiveSurfaceHex).copy(alpha = dockGlassAlpha),
+                                color = if (dockGlassAlpha <= 0.01f) Color.Transparent else dockSurfaceColor.copy(alpha = dockGlassAlpha),
                                 modifier = Modifier.fillMaxWidth(dockWidthFraction).testTag("home_favorites_dock"),
                             ) {
                                 dockContent()
                             }
-                            DockStyle.MINIMAL_CARDS -> Box(
-                                modifier = Modifier.fillMaxWidth(dockWidthFraction).testTag("home_favorites_dock"),
-                            ) {
-                                dockContent()
+                            DockStyle.MINIMAL_CARDS -> {
+                                val hasDockOverride = settings.dockBgColorHex != 0L || settings.dockBgAlpha >= 0f
+                                val minimalBg = when {
+                                    !hasDockOverride -> Color.Transparent
+                                    dockGlassAlpha <= 0.01f -> Color.Transparent
+                                    else -> dockSurfaceColor.copy(alpha = dockGlassAlpha)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(dockWidthFraction)
+                                        .clip(RoundedCornerShape(settings.cardCornerRadiusDp.dp))
+                                        .background(minimalBg)
+                                        .testTag("home_favorites_dock"),
+                                ) {
+                                    dockContent()
+                                }
                             }
                         }
                     }
@@ -1766,8 +1785,12 @@ private fun HorizontalAiToolsBar(
     val barHeight = if (isCompact) 54.dp else 56.dp
     val itemSize = 48.dp
     val iconGlyphSize = if (isCompact) 16.dp else 18.dp
-    val glassAlpha = settings.glassOpacity.coerceIn(0f, 0.95f)
-    val effectiveSurfaceHex = if (settings.surfaceBgColorHex != 0L) settings.surfaceBgColorHex else settings.themePreset.surfaceHex
+    val glassAlpha = settings.effectiveTopBarBgAlpha()
+    val effectiveSurfaceHex = when {
+        settings.topBarBgColorHex != 0L -> settings.topBarBgColorHex
+        settings.surfaceBgColorHex != 0L -> settings.surfaceBgColorHex
+        else -> settings.themePreset.surfaceHex
+    }
     val surfaceColor = Color(effectiveSurfaceHex)
 
     val netIcon = when (state.networkStatus.type) {
@@ -1861,7 +1884,8 @@ private fun HorizontalAiToolsBar(
                     baseColor = when {
                         isRadioPlaying -> EmeraldGlow.copy(alpha = 0.24f)
                         isRadioBuffering -> accent.copy(alpha = 0.30f)
-                        else -> surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f))
+                        glassAlpha <= 0.01f -> Color.Transparent
+                        else -> surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.04f, 0.92f))
                     },
                     focusedColor = accent.copy(alpha = 0.55f),
                     baseBorderColor = if (isRadioPlaying) EmeraldGlow.copy(alpha = 0.78f) else accent.copy(alpha = 0.52f),
@@ -1978,7 +2002,11 @@ private fun HorizontalAiToolsBar(
                     onClick = onOpenNetworkSettings,
                     accentColor = accent,
                     shape = CircleShape,
-                    baseColor = Color(0xFFEAF2FF).copy(alpha = (glassAlpha * 0.85f).coerceIn(0.16f, 0.85f)),
+                    baseColor = if (glassAlpha <= 0.01f) {
+                        Color.Transparent
+                    } else {
+                        Color(0xFFEAF2FF).copy(alpha = (glassAlpha * 0.85f).coerceIn(0.06f, 0.85f))
+                    },
                     focusedColor = accent,
                     baseBorderColor = accent.copy(alpha = 0.45f),
                     modifier = Modifier
@@ -2001,7 +2029,11 @@ private fun HorizontalAiToolsBar(
                     onClick = onSearchClick,
                     accentColor = accent,
                     shape = CircleShape,
-                    baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
+                    baseColor = if (glassAlpha <= 0.01f) {
+                        Color.Transparent
+                    } else {
+                        surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.04f, 0.92f))
+                    },
                     focusedColor = accent.copy(alpha = 0.50f),
                     baseBorderColor = accent.copy(alpha = 0.45f),
                     modifier = Modifier
@@ -2023,7 +2055,11 @@ private fun HorizontalAiToolsBar(
                     onClick = onSettingsClick,
                     accentColor = accent,
                     shape = CircleShape,
-                    baseColor = surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.22f, 0.92f)),
+                    baseColor = if (glassAlpha <= 0.01f) {
+                        Color.Transparent
+                    } else {
+                        surfaceColor.copy(alpha = (glassAlpha + 0.12f).coerceIn(0.04f, 0.92f))
+                    },
                     focusedColor = accent.copy(alpha = 0.50f),
                     baseBorderColor = accent.copy(alpha = 0.45f),
                     focusRequester = settingsFocusRequester,

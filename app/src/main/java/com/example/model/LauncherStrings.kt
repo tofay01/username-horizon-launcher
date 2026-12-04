@@ -6,6 +6,8 @@ data class InfoCardsStrings(
     val targetWeather: String,
     val targetPrayer: String,
     val targetCalendar: String,
+    val targetFavoritesDock: String,
+    val targetTopBar: String,
     val bgColorTitle: String,
     val followThemeColor: String,
     val opacityTitle: String,
@@ -263,6 +265,8 @@ class LocalizedStrings(
     val infoCardsTargetWeather: String get() = infoCards.targetWeather
     val infoCardsTargetPrayer: String get() = infoCards.targetPrayer
     val infoCardsTargetCalendar: String get() = infoCards.targetCalendar
+    val infoCardsTargetFavoritesDock: String get() = infoCards.targetFavoritesDock
+    val infoCardsTargetTopBar: String get() = infoCards.targetTopBar
     val infoCardsBgColorTitle: String get() = infoCards.bgColorTitle
     val infoCardsFollowThemeColor: String get() = infoCards.followThemeColor
     val infoCardsOpacityTitle: String get() = infoCards.opacityTitle
@@ -383,7 +387,7 @@ object LauncherStrings {
             navigationSoundTitle = "Son de navigation télécommande",
             navigationSoundDesc = "Émet un léger son audio lors du déplacement sur les cartes et paramètres",
             wallpaperDimTitle = "Assombrissement du fond",
-            wallpaperDimHint = "0% = image lumineuse · 75% = fond assombri pour plus de lisibilité",
+            wallpaperDimHint = "0% = image lumineuse · 100% = fond sombre opaque",
             tvPowerButtonLabel = "Éteindre TV",
             tvPowerSetupTitle = "Extinction / Veille du téléviseur",
             tvPowerSetupDesc = "Pour éteindre ou mettre en veille votre téléviseur en un clic depuis Horizon, activez l'une des autorisations système ci-dessous (une seule fois) :",
@@ -516,12 +520,14 @@ object LauncherStrings {
             newsBgOpacityTitle = "Opacité de l'arrière-plan",
             newsPreviewLabel = "Aperçu en direct",
             infoCards = InfoCardsStrings(
-                styleTitle = "Couleurs & transparence (Météo, Adhan, Calendrier)",
+                styleTitle = "Couleurs & transparence (Cartes, Favoris, Barre haute, Fond)",
                 targetAll = "Toutes",
                 targetWeather = "Météo",
                 targetPrayer = "Adhan",
                 targetCalendar = "Calendrier",
-                bgColorTitle = "Couleur de la carte",
+                targetFavoritesDock = "Favoris",
+                targetTopBar = "Barre haute",
+                bgColorTitle = "Couleur de fond",
                 followThemeColor = "Thème",
                 opacityTitle = "Opacité / transparence",
                 opacityHint = "Appuyez sur − pour plus de transparence (0%) ou + pour opacifier (95%)",
@@ -642,7 +648,7 @@ object LauncherStrings {
             navigationSoundTitle = "صوت التنقل بالريموت",
             navigationSoundDesc = "تشغيل صوت تنبيه سمعي لطيف عند التنقل بين البطاقات والخصائص",
             wallpaperDimTitle = "تعتيم الخلفية",
-            wallpaperDimHint = "0% = خلفية ساطعة · 75% = تعتيم لزيادة وضوح الأيقونات",
+            wallpaperDimHint = "0% = خلفية ساطعة · 100% = خلفية داكنة بالكامل",
             tvPowerButtonLabel = "إقفال التلفاز",
             tvPowerSetupTitle = "إطفاء / قفل التلفاز",
             tvPowerSetupDesc = "لإطفاء جهاز التلفاز مباشرة عند الضغط على الزر، يرجى تفعيل أحد الأذونات التالية لمرة واحدة فقط:",
@@ -775,12 +781,14 @@ object LauncherStrings {
             newsBgOpacityTitle = "شفافية خلفية الشريط",
             newsPreviewLabel = "معاينة مباشرة للشريط",
             infoCards = InfoCardsStrings(
-                styleTitle = "ألوان وشفافية البطاقات (الطقس، الأذان، الرزنامة)",
+                styleTitle = "ألوان وشفافية البطاقات والمفضلة والشريط العلوي والخلفية",
                 targetAll = "الكل",
                 targetWeather = "الطقس",
                 targetPrayer = "الأذان",
                 targetCalendar = "الرزنامة",
-                bgColorTitle = "لون البطاقة",
+                targetFavoritesDock = "شريط المفضلة",
+                targetTopBar = "الشريط العلوي",
+                bgColorTitle = "لون الخلفية",
                 followThemeColor = "لون الثيم",
                 opacityTitle = "مستوى الشفافية",
                 opacityHint = "اضغط − لزيادة الشفافية (0%) أو + للتعتيم (95%)",
@@ -901,7 +909,7 @@ object LauncherStrings {
             navigationSoundTitle = "Remote navigation sound",
             navigationSoundDesc = "Plays a subtle audible click when moving focus across cards and settings",
             wallpaperDimTitle = "Wallpaper dimming",
-            wallpaperDimHint = "0% = bright wallpaper · 75% = darkened for readability",
+            wallpaperDimHint = "0% = bright wallpaper · 100% = fully darkened background",
             tvPowerButtonLabel = "TV Off",
             tvPowerSetupTitle = "Turn Off / Sleep TV",
             tvPowerSetupDesc = "To turn off or sleep your TV in one click from Horizon, enable one of these system permissions once:",
@@ -1034,14 +1042,16 @@ object LauncherStrings {
             newsBgOpacityTitle = "Bar background opacity",
             newsPreviewLabel = "Live Ticker Preview",
             infoCards = InfoCardsStrings(
-                styleTitle = "Card colors & transparency (Weather, Adhan, Calendar)",
+                styleTitle = "Colors & transparency (Cards, Favorites, Top Bar, Background)",
                 targetAll = "All",
                 targetWeather = "Weather",
                 targetPrayer = "Adhan",
                 targetCalendar = "Calendar",
-                bgColorTitle = "Card color",
+                targetFavoritesDock = "Favorites Bar",
+                targetTopBar = "Top Bar",
+                bgColorTitle = "Background color",
                 followThemeColor = "Theme",
-                opacityTitle = "Card opacity / transparency",
+                opacityTitle = "Opacity / transparency",
                 opacityHint = "Press − for more transparency (0%) or + for darker (95%)",
                 resetDefaultBtn = "Reset default",
                 targetBackground = "Background",

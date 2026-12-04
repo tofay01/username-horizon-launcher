@@ -73,7 +73,6 @@ import com.example.model.NewsTickerDefaults
 import com.example.model.NewsTickerFontType
 import com.example.model.PrayerCalculationMethod
 import com.example.ui.LauncherUiState
-import com.example.ui.components.BackgroundAndSurfaceStyleCard
 import com.example.ui.components.ClockModeFilter
 import com.example.ui.components.ClockThemeGalleryDialog
 import com.example.ui.components.ClockThemePreviewThumbnail
@@ -557,13 +556,6 @@ fun LauncherSettingsScreen(
             )
 
             InfoCardsStyleControlCard(
-                settings = settings,
-                strings = strings,
-                accentColor = accent,
-                onUpdateSettings = onUpdateSettings,
-            )
-
-            BackgroundAndSurfaceStyleCard(
                 settings = settings,
                 strings = strings,
                 accentColor = accent,
