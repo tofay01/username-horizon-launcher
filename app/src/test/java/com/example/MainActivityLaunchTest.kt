@@ -96,6 +96,27 @@ class MainActivityLaunchTest {
         (0..4).forEach { idx ->
             composeRule.onNodeWithTag("weather_forecast_day_$idx", useUnmergedTree = true).assertIsDisplayed()
         }
+        val prayerRowBounds = composeRule.onNodeWithTag("home_prayer_times_row", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected home_prayer_times_row visible inside prayerBounds=$prayerBounds, prayerRowBounds=$prayerRowBounds",
+            prayerRowBounds.height > 0f && prayerRowBounds.width > 0f && prayerRowBounds.bottom <= prayerBounds.bottom + 2f,
+        )
+        listOf("fajr", "dhuhr", "asr", "maghrib", "isha").forEach { prayerId ->
+            val slotBounds = composeRule.onNodeWithTag("home_prayer_time_$prayerId", useUnmergedTree = true)
+                .assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Expected $prayerId slot inside prayerBounds=$prayerBounds, slotBounds=$slotBounds",
+                slotBounds.bottom <= prayerBounds.bottom + 2f,
+            )
+        }
+        assertTrue(
+            "Expected Prayer card height (${prayerBounds.height}) balanced with Weather card height (${weatherBounds.height})",
+            abs(prayerBounds.height - weatherBounds.height) < 20f &&
+                abs(prayerBounds.bottom - weatherBounds.bottom) < 20f,
+        )
 
         // Verify unified top taskbar (AI tools + circular Wi-Fi/Ethernet + Search + gear Settings)
         // sits on the same horizontal level as the Greeting pill + circular language cycle button,
@@ -167,16 +188,19 @@ class MainActivityLaunchTest {
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val libMidX = (libBtnBounds.left + libBtnBounds.right) / 2f
         val dockMidX = (dockBounds.left + dockBounds.right) / 2f
+        val badgeRatio = libBtnBounds.width / libBtnBounds.height
         assertTrue(
-            "Expected enlarged circular Apps library medallion (${libBtnBounds.width}x${libBtnBounds.height})",
-            abs(libBtnBounds.width - libBtnBounds.height) < 2f && libBtnBounds.width >= 90f,
+            "Expected futuristic rounded-rectangle Apps badge (~1.44:1, got ${libBtnBounds.width}x${libBtnBounds.height}, ratio=$badgeRatio)",
+            libBtnBounds.width > libBtnBounds.height &&
+                libBtnBounds.height >= 90f &&
+                badgeRatio in 1.25f..1.75f,
         )
         assertTrue(
-            "Expected circular Apps library button centered (midX=$libMidX) over Favorites dock (midX=$dockMidX)",
+            "Expected Apps badge centered (midX=$libMidX) over Favorites dock (midX=$dockMidX)",
             abs(libMidX - dockMidX) < 6f,
         )
         assertTrue(
-            "Expected circular Apps library button (${libBtnBounds.top}..${libBtnBounds.bottom}) cleanly below Prayer (${prayerBounds.bottom}) and above Dock (${dockBounds.top})",
+            "Expected Apps badge (${libBtnBounds.top}..${libBtnBounds.bottom}) cleanly below Prayer (${prayerBounds.bottom}) and above Dock (${dockBounds.top})",
             libBtnBounds.top >= prayerBounds.bottom - 2f && libBtnBounds.bottom <= dockBounds.top + 2f,
         )
         composeRule.onNodeWithText("Bibliothèque d'applications").assertDoesNotExist()
@@ -1012,6 +1036,10 @@ class HomeScreenTilesTest {
             abs(prayerBounds.top - weatherBounds.top) < 2f,
         )
         composeRule.onNodeWithTag("home_prayer_hijri_date", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("home_prayer_times_row", useUnmergedTree = true).assertIsDisplayed()
+        listOf("fajr", "dhuhr", "asr", "maghrib", "isha").forEach { prayerId ->
+            composeRule.onNodeWithTag("home_prayer_time_$prayerId", useUnmergedTree = true).assertIsDisplayed()
+        }
         (0..4).forEach { idx ->
             composeRule.onNodeWithTag("weather_forecast_day_$idx", useUnmergedTree = true).assertIsDisplayed()
         }

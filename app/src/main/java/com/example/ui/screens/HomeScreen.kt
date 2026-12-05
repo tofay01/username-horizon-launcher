@@ -1333,17 +1333,20 @@ private fun WeatherWidgetCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (weather != null) {
+                    val detailText = if (weather != null) {
                         val hi = if (settings.useCelsius) weather.tempMaxC else (weather.tempMaxC * 9.0 / 5.0 + 32.0)
                         val lo = if (settings.useCelsius) weather.tempMinC else (weather.tempMinC * 9.0 / 5.0 + 32.0)
-                        Text(
-                            text = "H:${hi.roundToInt()}$unit L:${lo.roundToInt()}$unit · ${weather.windSpeedKmh.roundToInt()} km/h",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (isCompact) 9.sp else 11.sp),
-                            color = if (isFocused) PureWhite.copy(alpha = 0.9f) else MutedSlate,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        "H:${hi.roundToInt()}$unit L:${lo.roundToInt()}$unit · ${weather.windSpeedKmh.roundToInt()} km/h"
+                    } else {
+                        "H:--$unit L:--$unit · -- km/h"
                     }
+                    Text(
+                        text = detailText,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (isCompact) 9.sp else 11.sp),
+                        color = if (isFocused) PureWhite.copy(alpha = 0.9f) else MutedSlate,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
@@ -1421,23 +1424,24 @@ private fun PrayerWidgetCard(
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
-    val next = state.nextPrayer ?: remember(
+    val prayerData = state.prayerTimes ?: remember(
         settings.latitude,
         settings.longitude,
         settings.timezoneId,
         settings.prayerMethodId,
         settings.shortCityName,
-        settings.is24HourFormat,
     ) {
-        val calc = com.example.prayer.OfflinePrayerCalculator.calculate(
+        com.example.prayer.OfflinePrayerCalculator.calculate(
             latitude = settings.latitude,
             longitude = settings.longitude,
             timezoneId = settings.timezoneId,
             methodId = settings.prayerMethodId,
             cityDisplay = settings.shortCityName,
         )
+    }
+    val next = state.nextPrayer ?: remember(prayerData, settings.is24HourFormat) {
         com.example.prayer.OfflinePrayerCalculator.computeNextPrayer(
-            data = calc,
+            data = prayerData,
             is24Hour = settings.is24HourFormat,
         )
     }
@@ -1529,67 +1533,170 @@ private fun PrayerWidgetCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 5.dp))
+            Spacer(modifier = Modifier.height(if (isCompact) 3.dp else 4.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
                     .background(Color.White.copy(alpha = 0.18f))
             )
-            Spacer(modifier = Modifier.height(if (isCompact) 5.dp else 7.dp))
-            Text(
-                text = "Aladhan · ${settings.shortCityName}",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (isCompact) 10.sp else 12.sp),
-                color = if (isFocused) PureWhite else MutedSlate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (hijriText.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = hijriText,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = if (isCompact) 9.5.sp else 11.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = if (isFocused) PureWhite.copy(alpha = 0.92f) else PureWhite.copy(alpha = 0.86f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("home_prayer_hijri_date"),
-                )
+            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 5.dp))
+
+            // Main hero row: City + Dates on left, Next Prayer countdown on right (balances Weather hero row height)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = "Aladhan · ${settings.shortCityName}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (isCompact) 9.5.sp else 11.5.sp),
+                        color = if (isFocused) PureWhite else MutedSlate,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (hijriText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = hijriText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = if (isCompact) 9.sp else 10.5.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = if (isFocused) PureWhite.copy(alpha = 0.92f) else PureWhite.copy(alpha = 0.86f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("home_prayer_hijri_date"),
+                        )
+                    }
+                    if (settings.showDate && state.formattedDate.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = state.formattedDate,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = if (isCompact) 8.5.sp else 10.sp,
+                                fontWeight = FontWeight.Normal,
+                            ),
+                            color = if (isFocused) PureWhite.copy(alpha = 0.86f) else MutedSlate,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("home_prayer_gregorian_date"),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = "$prayerName · ${next.timeFormatted}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = if (isCompact) 13.sp else 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = remainingText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = if (isCompact) 9.5.sp else 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = if (isFocused) PureWhite else accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            if (settings.showDate && state.formattedDate.isNotBlank()) {
-                Spacer(modifier = Modifier.height(1.dp))
-                Text(
-                    text = state.formattedDate,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = if (isCompact) 9.sp else 10.5.sp,
-                        fontWeight = FontWeight.Normal,
-                    ),
-                    color = if (isFocused) PureWhite.copy(alpha = 0.86f) else MutedSlate,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("home_prayer_gregorian_date"),
-                )
+
+            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 4.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.14f))
+            )
+            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 5.dp))
+
+            // 5-Prayer Times Strip aligned symmetrically with WeatherWidgetCard's 5-day forecast strip
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_prayer_times_row"),
+            ) {
+                prayerData.entries.forEach { entry ->
+                    val isNext = entry.key == next.key
+                    val shortPrayerName = when (settings.language) {
+                        LauncherLanguage.FR -> entry.key.labelFr
+                        LauncherLanguage.AR -> entry.key.labelAr
+                        LauncherLanguage.EN -> entry.key.labelEn
+                    }
+                    val formattedTime = formatCompactPrayerTime(entry.time24, settings.is24HourFormat)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isNext) accent.copy(alpha = 0.22f) else Color.Transparent,
+                        border = if (isNext) BorderStroke(1.dp, accent.copy(alpha = 0.72f)) else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_prayer_time_${entry.key.id}"),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(vertical = if (isCompact) 2.dp else 3.dp, horizontal = 2.dp),
+                        ) {
+                            Text(
+                                text = shortPrayerName,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = if (isCompact) 8.5.sp else 10.sp,
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (isNext || isFocused) PureWhite else MutedSlate,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = formattedTime,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = if (isCompact) 9.sp else 10.sp,
+                                    fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                ),
+                                color = if (isNext) PureWhite else PureWhite.copy(alpha = 0.92f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                            )
+                        }
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = "$prayerName · ${next.timeFormatted}",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = if (isCompact) 14.sp else 19.sp),
-                color = PureWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = remainingText,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (isCompact) 10.sp else 12.sp),
-                color = if (isFocused) PureWhite else accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
+}
+
+private fun formatCompactPrayerTime(time24: String, is24Hour: Boolean): String {
+    val clean = time24.take(5)
+    if (is24Hour) return clean
+    val parts = clean.split(":")
+    val h24 = parts.getOrNull(0)?.toIntOrNull() ?: return clean
+    val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val suffix = if (h24 >= 12) "P" else "A"
+    val h12 = when {
+        h24 == 0 -> 12
+        h24 > 12 -> h24 - 12
+        else -> h24
+    }
+    return "%d:%02d%s".format(java.util.Locale.US, h12, m, suffix)
 }
 
 @Composable

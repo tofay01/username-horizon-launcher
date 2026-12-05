@@ -548,8 +548,9 @@ fun OrbitContouredCardSurface(
 }
 
 /**
- * Large circular App Library medallion framed by a translucent circular band bearing
- * curved top & bottom labels and centered glowing red 3x3 app grid squares.
+ * Futuristic rounded-rectangle App Library badge framed by a glowing electric-cyan border,
+ * subtle dot-matrix texture, inner cyan ring cradling a 3x3 crimson grid, left/right white dots,
+ * and upright curved top & bottom labels.
  */
 @Composable
 fun OrbitAllAppsButton(
@@ -563,132 +564,188 @@ fun OrbitAllAppsButton(
     onClick: () -> Unit,
 ) {
     val ringText = remember(ringLabel) { ringLabel.trim() }
+    val hasArabicChars = remember(ringText) {
+        ringText.any { it in '\u0600'..'\u06FF' }
+    }
     val ringBoldTypeface = remember { Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
-    val whitePaint = remember(ringBoldTypeface) {
+    val whitePaint = remember(ringBoldTypeface, hasArabicChars) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = PureWhite.toArgb()
             textAlign = Paint.Align.CENTER
             typeface = ringBoldTypeface
-            letterSpacing = 0.06f
+            letterSpacing = if (hasArabicChars) 0f else 0.055f
         }
     }
-    val shadowPaint = remember(ringBoldTypeface) {
+    val shadowPaint = remember(ringBoldTypeface, hasArabicChars) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color(0xFF030712).copy(alpha = 0.72f).toArgb()
+            color = Color(0xFF010618).copy(alpha = 0.85f).toArgb()
             textAlign = Paint.Align.CENTER
             typeface = ringBoldTypeface
-            letterSpacing = 0.06f
+            letterSpacing = if (hasArabicChars) 0f else 0.055f
         }
     }
     val topArcPath = remember { android.graphics.Path() }
     val bottomArcPath = remember { android.graphics.Path() }
     val arcRect = remember { android.graphics.RectF() }
 
+    val badgeHeight = buttonSize
+    val badgeWidth = buttonSize * 1.44f
+    val cornerRadius = (badgeHeight * 0.20f).coerceIn(10.dp, 24.dp)
+    val badgeShape = RoundedCornerShape(cornerRadius)
+    val glowCyan = Color(0xFF00B4FF)
+    val brightCyan = Color(0xFF7DD3FC)
+
     TvFocusableSurface(
         onClick = onClick,
-        accentColor = accent,
-        shape = CircleShape,
+        accentColor = glowCyan,
+        shape = badgeShape,
         baseColor = Color(surfaceHex).copy(alpha = (glassAlpha * 0.28f).coerceIn(0.14f, 0.36f)),
         focusedColor = Color(surfaceHex).copy(alpha = (glassAlpha + 0.16f).coerceIn(0.28f, 0.56f)),
-        baseBorderColor = PureWhite.copy(alpha = 0.24f),
+        baseBorderColor = glowCyan.copy(alpha = 0.72f),
         modifier = modifier
-            .size(buttonSize)
+            .size(width = badgeWidth, height = badgeHeight)
             .semantics { this.contentDescription = label }
             .testTag("home_all_apps_button"),
     ) { isFocused ->
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val outerR = size.minDimension / 2f
-            if (outerR <= 0f) return@Canvas
+            val w = size.width
+            val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
+            val cx = w / 2f
+            val cy = h / 2f
+            val crPx = cornerRadius.toPx().coerceAtMost(h * 0.4f)
+            val cardCorner = CornerRadius(crPx, crPx)
 
-            val innerR = outerR * 0.65f
-            val bandWidth = (outerR - innerR).coerceAtLeast(1f)
-            val bandMidR = innerR + bandWidth / 2f
-
-            // 1. Translucent circular ribbon/band around the inner medallion
-            drawCircle(
+            // 1. Deep midnight-blue metallic glass fill
+            val fillAlpha = (glassAlpha + 0.38f).coerceIn(0.86f, 0.98f)
+            drawRoundRect(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        PureWhite.copy(alpha = if (isFocused) 0.18f else 0.08f),
-                        Color(surfaceHex).copy(alpha = (glassAlpha * 0.38f).coerceIn(0.18f, 0.46f)),
-                        PureWhite.copy(alpha = if (isFocused) 0.22f else 0.10f),
+                        if (isFocused) Color(0xFF0A3278) else Color(0xFF072359),
+                        if (isFocused) Color(0xFF051C4C) else Color(0xFF031238),
+                        Color(0xFF010A22),
                     ),
                     center = Offset(cx, cy),
-                    radius = outerR,
+                    radius = w * 0.65f,
                 ),
-                radius = bandMidR,
-                center = Offset(cx, cy),
-                style = Stroke(width = bandWidth),
-            )
-            drawCircle(
-                color = if (isFocused) PureWhite.copy(alpha = 0.78f) else PureWhite.copy(alpha = 0.20f),
-                radius = outerR - 0.75.dp.toPx(),
-                center = Offset(cx, cy),
-                style = Stroke(width = 1.1.dp.toPx()),
+                cornerRadius = cardCorner,
+                alpha = fillAlpha,
             )
 
-            // 2. Inner deep indigo-cobalt glossy circular medallion
-            drawCircle(
+            // 2. Subtle cyan dot-matrix tech texture inside the badge wings
+            val dotCols = 22
+            val dotRows = 14
+            val stepX = w / (dotCols + 1)
+            val stepY = h / (dotRows + 1)
+            val dotMatrixRadius = (h * 0.011f).coerceIn(0.75f, 1.8f)
+            for (r in 1..dotRows) {
+                val py = r * stepY
+                for (c in 1..dotCols) {
+                    val px = c * stepX
+                    val dx = (px - cx) / (w * 0.5f)
+                    val dy = (py - cy) / (h * 0.5f)
+                    val radialDist = kotlin.math.sqrt(dx * dx + dy * dy)
+                    if (radialDist in 0.25f..0.95f) {
+                        val edgeFade = (1f - kotlin.math.abs(radialDist - 0.60f) * 1.4f).coerceIn(0f, 1f)
+                        if (edgeFade > 0.1f) {
+                            drawCircle(
+                                color = Color(0xFF1E90FF).copy(alpha = 0.24f * edgeFade),
+                                radius = dotMatrixRadius,
+                                center = Offset(px, py),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Outer glowing electric-cyan rounded border + top/bottom specular flares
+            drawRoundRect(
+                color = glowCyan.copy(alpha = if (isFocused) 0.48f else 0.28f),
+                cornerRadius = cardCorner,
+                style = Stroke(width = (h * 0.045f).coerceIn(2.2.dp.toPx(), 5.5.dp.toPx())),
+            )
+            drawRoundRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        if (isFocused) Color(0xFF2D226D) else Color(0xFF231954),
-                        Color(0xFF191342),
-                        Color(0xFF110D30),
-                    ),
-                    startY = cy - innerR,
-                    endY = cy + innerR,
+                        if (isFocused) PureWhite else brightCyan,
+                        glowCyan,
+                        if (isFocused) PureWhite else brightCyan,
+                    )
                 ),
-                radius = innerR,
-                center = Offset(cx, cy),
-                alpha = (glassAlpha + 0.34f).coerceIn(0.84f, 0.96f),
+                topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                size = Size((w - 2.dp.toPx()).coerceAtLeast(1f), (h - 2.dp.toPx()).coerceAtLeast(1f)),
+                cornerRadius = CornerRadius((crPx - 1.dp.toPx()).coerceAtLeast(2f), (crPx - 1.dp.toPx()).coerceAtLeast(2f)),
+                style = Stroke(width = (h * 0.018f).coerceIn(1.2.dp.toPx(), 2.4.dp.toPx())),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(brightCyan.copy(alpha = if (isFocused) 0.72f else 0.45f), Color.Transparent),
+                    center = Offset(cx, 1.dp.toPx()),
+                    radius = w * 0.22f,
+                ),
+                radius = w * 0.22f,
+                center = Offset(cx, 1.dp.toPx()),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(brightCyan.copy(alpha = if (isFocused) 0.62f else 0.38f), Color.Transparent),
+                    center = Offset(cx, h - 1.dp.toPx()),
+                    radius = w * 0.20f,
+                ),
+                radius = w * 0.20f,
+                center = Offset(cx, h - 1.dp.toPx()),
             )
 
-            // Subtle radial spotlight inside medallion
+            // 4. Inner concentric glowing cyan circular medallion
+            val innerR = h * 0.285f
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF4C3A9E).copy(alpha = if (isFocused) 0.34f else 0.20f),
+                        glowCyan.copy(alpha = if (isFocused) 0.44f else 0.26f),
                         Color.Transparent,
                     ),
-                    center = Offset(cx, cy - innerR * 0.18f),
-                    radius = innerR,
+                    center = Offset(cx, cy),
+                    radius = innerR * 1.28f,
                 ),
-                radius = innerR,
+                radius = innerR * 1.28f,
                 center = Offset(cx, cy),
             )
-
-            // Beveled inner rim border separating center medallion from outer translucent band
-            val bevelWidth = (outerR * 0.065f).coerceIn(1.5.dp.toPx(), 4.dp.toPx())
             drawCircle(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        if (isFocused) PureWhite.copy(alpha = 0.92f) else Color(0xFFDCD6FF).copy(alpha = 0.76f),
-                        Color(0xFF7B6FA8).copy(alpha = 0.45f),
-                        Color(0xFF1E1945).copy(alpha = 0.85f),
+                        Color(0xFF061B4A),
+                        Color(0xFF031033),
+                        Color(0xFF020B24),
                     ),
                     startY = cy - innerR,
                     endY = cy + innerR,
                 ),
                 radius = innerR,
                 center = Offset(cx, cy),
-                style = Stroke(width = bevelWidth),
             )
             drawCircle(
-                color = PureWhite.copy(alpha = if (isFocused) 0.52f else 0.18f),
-                radius = (innerR - bevelWidth * 0.65f).coerceAtLeast(1f),
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        if (isFocused) PureWhite else brightCyan,
+                        glowCyan,
+                        Color(0xFF0284C7),
+                    ),
+                    startY = cy - innerR,
+                    endY = cy + innerR,
+                ),
+                radius = innerR,
                 center = Offset(cx, cy),
-                style = Stroke(width = 0.9.dp.toPx()),
+                style = Stroke(width = (h * 0.017f).coerceIn(1.2.dp.toPx(), 2.2.dp.toPx())),
             )
 
-            // 3. Centered 3x3 vibrant glowing crimson-red rounded squares
-            val gridSpan = innerR * 0.98f
+            // 5. Centered 3x3 vibrant crimson-red rounded squares
+            val gridSpan = innerR * 1.06f
             val gap = gridSpan * 0.14f
             val cell = (gridSpan - gap * 2f) / 3f
             val startX = cx - gridSpan / 2f
             val startY = cy - gridSpan / 2f
-            val cr = CornerRadius(cell * 0.22f, cell * 0.22f)
-            val glowPad = cell * 0.18f
+            val cr = CornerRadius(cell * 0.24f, cell * 0.24f)
+            val glowPad = cell * 0.16f
 
             for (row in 0..2) {
                 for (col in 0..2) {
@@ -699,11 +756,11 @@ fun OrbitAllAppsButton(
                     drawRoundRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFFF243D).copy(alpha = if (isFocused) 0.56f else 0.36f),
+                                Color(0xFFFF1E38).copy(alpha = if (isFocused) 0.55f else 0.34f),
                                 Color.Transparent,
                             ),
                             center = tileCenter,
-                            radius = cell * 0.95f,
+                            radius = cell * 0.92f,
                         ),
                         topLeft = Offset(left - glowPad, top - glowPad),
                         size = Size(cell + glowPad * 2f, cell + glowPad * 2f),
@@ -713,8 +770,8 @@ fun OrbitAllAppsButton(
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xFFFF334B),
-                                Color(0xFFE61938),
+                                Color(0xFFFF2438),
+                                Color(0xFFD90822),
                             ),
                             startY = top,
                             endY = top + cell,
@@ -725,68 +782,72 @@ fun OrbitAllAppsButton(
                     )
 
                     drawRoundRect(
-                        color = Color(0xFFFF98A6).copy(alpha = 0.58f),
+                        color = Color(0xFFFF8A98).copy(alpha = 0.45f),
                         topLeft = Offset(left, top),
                         size = Size(cell, cell),
                         cornerRadius = cr,
-                        style = Stroke(width = (cell * 0.06f).coerceAtLeast(0.75f)),
+                        style = Stroke(width = (cell * 0.055f).coerceAtLeast(0.6f)),
                     )
                 }
             }
 
-            // 4. Curved text on TOP half AND bottom half of the outer translucent circular band + side dots
-            if (ringText.isNotEmpty()) {
-                val baseTextSize = (bandWidth * 0.52f).coerceAtLeast(5f)
-                val maxArcLength = bandMidR * (150f * Math.PI.toFloat() / 180f)
+            // 6. Upright curved top & bottom labels + crisp white side dots
+            val ringBandOuter = (h * 0.485f)
+            val textArcR = innerR + (ringBandOuter - innerR) * 0.46f
+            if (ringText.isNotEmpty() && textArcR > innerR) {
+                val baseTextSize = ((ringBandOuter - innerR) * 0.56f).coerceAtLeast(4.5f)
+                val maxArcLength = textArcR * (138f * Math.PI.toFloat() / 180f)
                 whitePaint.textSize = baseTextSize
                 val measured = whitePaint.measureText(ringText)
                 if (measured > maxArcLength && measured > 0f) {
-                    whitePaint.textSize = (baseTextSize * (maxArcLength / measured)).coerceAtLeast(4f)
+                    whitePaint.textSize = (baseTextSize * (maxArcLength / measured)).coerceAtLeast(3.8f)
                 }
                 shadowPaint.textSize = whitePaint.textSize
 
                 val fm = whitePaint.fontMetrics
                 val vOffset = -(fm.ascent + fm.descent) / 2f
                 arcRect.set(
-                    cx - bandMidR,
-                    cy - bandMidR,
-                    cx + bandMidR,
-                    cy + bandMidR,
+                    cx - textArcR,
+                    cy - textArcR,
+                    cx + textArcR,
+                    cy + textArcR,
                 )
 
                 topArcPath.reset()
-                topArcPath.addArc(arcRect, 188f, 164f)
+                topArcPath.addArc(arcRect, 198f, 144f)
                 bottomArcPath.reset()
-                bottomArcPath.addArc(arcRect, 8f, 164f)
+                bottomArcPath.addArc(arcRect, 162f, -144f)
 
                 val native = drawContext.canvas.nativeCanvas
-                native.drawTextOnPath(ringText, topArcPath, 0f, vOffset + 1.1f, shadowPaint)
+                native.drawTextOnPath(ringText, topArcPath, 0f, vOffset + 1.2f, shadowPaint)
                 native.drawTextOnPath(ringText, topArcPath, 0f, vOffset, whitePaint)
-                native.drawTextOnPath(ringText, bottomArcPath, 0f, vOffset + 1.1f, shadowPaint)
+                native.drawTextOnPath(ringText, bottomArcPath, 0f, vOffset + 1.2f, shadowPaint)
                 native.drawTextOnPath(ringText, bottomArcPath, 0f, vOffset, whitePaint)
-
-                val dotR = (bandWidth * 0.11f).coerceIn(1.3f, 4.2f)
-                drawCircle(
-                    color = Color(0xFF030712).copy(alpha = 0.65f),
-                    radius = dotR + 0.8f,
-                    center = Offset(cx - bandMidR, cy + 0.8f),
-                )
-                drawCircle(
-                    color = PureWhite.copy(alpha = 0.94f),
-                    radius = dotR,
-                    center = Offset(cx - bandMidR, cy),
-                )
-                drawCircle(
-                    color = Color(0xFF030712).copy(alpha = 0.65f),
-                    radius = dotR + 0.8f,
-                    center = Offset(cx + bandMidR, cy + 0.8f),
-                )
-                drawCircle(
-                    color = PureWhite.copy(alpha = 0.94f),
-                    radius = dotR,
-                    center = Offset(cx + bandMidR, cy),
-                )
             }
+
+            // Left and right luminous white accent dots
+            val dotOffsetX = w * 0.405f
+            val dotR = (h * 0.025f).coerceIn(1.6f, 4.2f)
+            drawCircle(
+                color = Color(0xFF010618).copy(alpha = 0.72f),
+                radius = dotR + 1.0f,
+                center = Offset(cx - dotOffsetX, cy + 0.8f),
+            )
+            drawCircle(
+                color = PureWhite.copy(alpha = 0.96f),
+                radius = dotR,
+                center = Offset(cx - dotOffsetX, cy),
+            )
+            drawCircle(
+                color = Color(0xFF010618).copy(alpha = 0.72f),
+                radius = dotR + 1.0f,
+                center = Offset(cx + dotOffsetX, cy + 0.8f),
+            )
+            drawCircle(
+                color = PureWhite.copy(alpha = 0.96f),
+                radius = dotR,
+                center = Offset(cx + dotOffsetX, cy),
+            )
         }
     }
 }
