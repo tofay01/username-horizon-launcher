@@ -47,10 +47,9 @@ interface RadioBrowserApi {
         @Query("countrycode") countryCode: String? = null,
         @Query("name") name: String? = null,
         @Query("hidebroken") hideBroken: Boolean = true,
-        @Query("is_https") isHttps: Boolean = true,
         @Query("order") order: String = "votes",
         @Query("reverse") reverse: Boolean = true,
-        @Query("limit") limit: Int = 60,
+        @Query("limit") limit: Int = 80,
     ): List<RadioBrowserStationDto>
 }
 
@@ -125,7 +124,7 @@ class RadioRepository(private val context: Context) {
     suspend fun fetchStations(
         countryCode: String? = null,
         query: String? = null,
-        limit: Int = 60,
+        limit: Int = 80,
     ): RadioFetchResult = withContext(Dispatchers.IO) {
         val cleanCountry = countryCode?.trim()?.uppercase(Locale.US)?.takeIf { it.length == 2 }
         val cleanQuery = query?.trim()?.takeIf { it.isNotEmpty() }
@@ -138,7 +137,8 @@ class RadioRepository(private val context: Context) {
                     name = cleanQuery,
                     limit = limit,
                 )
-                filterAndMapStations(raw)
+                val mapped = filterAndMapStations(raw)
+                mergeCountryFallbacks(mapped, cleanCountry, cleanQuery)
             }
             if (attempt.isSuccess) {
                 return@withContext RadioFetchResult.Success(
@@ -147,6 +147,15 @@ class RadioRepository(private val context: Context) {
                 )
             }
             lastError = attempt.exceptionOrNull()
+        }
+        if (cleanCountry == "DZ") {
+            val fallback = mergeCountryFallbacks(emptyList(), cleanCountry, cleanQuery)
+            if (fallback.isNotEmpty()) {
+                return@withContext RadioFetchResult.Success(
+                    stations = fallback,
+                    countryCode = cleanCountry,
+                )
+            }
         }
         RadioFetchResult.Failure(lastError?.localizedMessage ?: "Network error")
     }
@@ -173,8 +182,13 @@ class RadioRepository(private val context: Context) {
     companion object {
         private val MIRROR_BASE_URLS = listOf(
             "https://de1.api.radio-browser.info/",
-            "https://fi1.api.radio-browser.info/",
-            "https://at1.api.radio-browser.info/",
+            "https://de2.api.radio-browser.info/",
+            "https://all.api.radio-browser.info/",
+        )
+
+        private val TDA_WEB_RADIO_REGEX = Regex(
+            """^https?://webradio([123])\.tda\.dz(?::800[01])?(/.*)$""",
+            RegexOption.IGNORE_CASE,
         )
 
         private val UNSUPPORTED_PLAYLIST_EXTENSIONS = listOf(".pls", ".asx", ".ram", ".xspf")
@@ -195,8 +209,76 @@ class RadioRepository(private val context: Context) {
             RadioCountryOption("CA", "Canada", "كندا", "Canada"),
         )
 
+        private val CURATED_DZ_STATIONS = listOf(
+            RadioStation("dz-curated-ch1", "Chaine 1 القناة الأولى", "http://webradio1.tda.dz:8001/Chaine1_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "news,talk,national", "MP3", 64, votes = 1000),
+            RadioStation("dz-curated-ch2", "Chaine 2 القناة الثانية", "http://webradio2.tda.dz:8001/Chaine2_64K.mp3", "Algeria", "DZ", "Alger", "kabyle,amazigh", "culture,national", "MP3", 64, votes = 950),
+            RadioStation("dz-curated-ch3", "Chaine 3 القناة الثالثة", "http://webradio1.tda.dz:8001/Chaine3_64K.mp3", "Algeria", "DZ", "Alger", "french", "news,music,national", "MP3", 64, votes = 940),
+            RadioStation("dz-curated-jil", "Jil FM", "http://webradio1.tda.dz:8001/Jeunesse_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "youth,music,hits", "MP3", 64, votes = 930),
+            RadioStation("dz-curated-coran", "Coran القرآن الكريم", "http://webradio1.tda.dz:8001/Coran_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "quran,islamic", "MP3", 64, votes = 920),
+            RadioStation("dz-curated-bahdja", "El Bahdja - الجزائر العاصمة", "http://webradio1.tda.dz:8001/ElBahdja_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "chaabi,local", "MP3", 64, votes = 910),
+            RadioStation("dz-curated-intl", "Algérie Internationale الجزائر الدولية", "http://webradio1.tda.dz:8001/Internationale_64K.mp3", "Algeria", "DZ", "Alger", "arabic,french", "international,news", "MP3", 64, votes = 900),
+            RadioStation("dz-curated-culture", "Radio Culture الثقافية", "http://webradio1.tda.dz:8001/Culture_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "culture,arts", "MP3", 64, votes = 890),
+            RadioStation("dz-curated-zaman", "Zaman FM زمان", "http://webradio2.tda.dz:8001/Zamen_64K.mp3", "Algeria", "DZ", "Alger", "arabic", "classic,music", "MP3", 64, votes = 880),
+            RadioStation("dz-curated-oran", "Oran وهران", "http://webradio2.tda.dz:8001/Oran_64K.mp3", "Algeria", "DZ", "Oran", "arabic", "regional,local", "MP3", 64, votes = 870),
+            RadioStation("dz-curated-constantine", "Constantine قسنطينة", "http://webradio2.tda.dz:8001/Constantine_64K.mp3", "Algeria", "DZ", "Constantine", "arabic", "regional,local", "MP3", 64, votes = 860),
+            RadioStation("dz-curated-tizi", "Tizi Ouzou تيزي وزو", "http://webradio2.tda.dz:8001/TiziOuzou_64K.mp3", "Algeria", "DZ", "Tizi Ouzou", "kabyle,arabic", "regional,local", "MP3", 64, votes = 850),
+            RadioStation("dz-curated-setif", "Setif سطيف", "http://webradio1.tda.dz:8001/Setif_64K.mp3", "Algeria", "DZ", "Sétif", "arabic", "regional,local", "MP3", 64, votes = 840),
+            RadioStation("dz-curated-annaba", "Annaba عنابة", "http://webradio1.tda.dz:8001/Annaba_64K.mp3", "Algeria", "DZ", "Annaba", "arabic", "regional,local", "MP3", 64, votes = 830),
+            RadioStation("dz-curated-blida", "Blida البليدة", "http://webradio1.tda.dz:8001/Blida_64K.mp3", "Algeria", "DZ", "Blida", "arabic", "regional,local", "MP3", 64, votes = 820),
+            RadioStation("dz-curated-beurfm", "Beur FM", "https://beurfm.ice.infomaniak.ch/beurfm-high.mp3", "Algeria", "DZ", "", "french,arabic", "maghreb,music", "MP3", 128, votes = 810),
+            RadioStation("dz-curated-fm2", "France Maghreb 2", "https://francemaghreb2.ice.infomaniak.ch/francemaghreb2-high.mp3", "Algeria", "DZ", "", "french,arabic", "maghreb,talk", "MP3", 128, votes = 800),
+        )
+
         fun countryOptionForCode(code: String): RadioCountryOption? =
             QUICK_COUNTRIES.firstOrNull { it.code.equals(code, ignoreCase = true) }
+
+        fun normalizeStreamUrl(rawUrl: String): String {
+            val cleaned = rawUrl.trim().replace("&amp;", "&")
+            val tdaMatch = TDA_WEB_RADIO_REGEX.matchEntire(cleaned)
+            if (tdaMatch != null) {
+                val node = tdaMatch.groupValues[1]
+                val path = tdaMatch.groupValues[2]
+                return "http://webradio$node.tda.dz:8001$path"
+            }
+            return cleaned
+        }
+
+        private fun mergeCountryFallbacks(
+            fetched: List<RadioStation>,
+            countryCode: String?,
+            query: String?,
+        ): List<RadioStation> {
+            if (!countryCode.equals("DZ", ignoreCase = true)) return fetched
+            val existingKeys = HashSet<String>(fetched.size)
+            for (station in fetched) {
+                existingKeys.add(stationIdentityKey(station.streamUrl))
+            }
+            val merged = ArrayList<RadioStation>(fetched.size + CURATED_DZ_STATIONS.size)
+            merged.addAll(fetched)
+            val q = query?.trim()?.lowercase(Locale.US).orEmpty()
+            for (fallback in CURATED_DZ_STATIONS) {
+                val matchesQuery = q.isEmpty() ||
+                    fallback.name.lowercase(Locale.US).contains(q) ||
+                    fallback.state.lowercase(Locale.US).contains(q) ||
+                    fallback.tags.lowercase(Locale.US).contains(q)
+                if (!matchesQuery) continue
+                val key = stationIdentityKey(fallback.streamUrl)
+                if (existingKeys.add(key)) {
+                    merged.add(fallback)
+                }
+            }
+            return merged
+        }
+
+        private fun stationIdentityKey(streamUrl: String): String {
+            val normalized = normalizeStreamUrl(streamUrl).lowercase(Locale.US)
+            val tdaMatch = TDA_WEB_RADIO_REGEX.matchEntire(normalized)
+            return if (tdaMatch != null) {
+                "tda:${tdaMatch.groupValues[2].lowercase(Locale.US)}"
+            } else {
+                normalized
+            }
+        }
 
         fun filterAndMapStations(raw: List<RadioBrowserStationDto>): List<RadioStation> {
             val seenUuids = HashSet<String>()
@@ -208,8 +290,11 @@ class RadioRepository(private val context: Context) {
                 if (uuid.isEmpty() || name.isEmpty()) continue
                 if (dto.lastCheckOk == 0) continue
 
-                val resolved = dto.urlResolved?.trim().orEmpty().ifEmpty { dto.url?.trim().orEmpty() }
-                if (!resolved.startsWith("https://", ignoreCase = true)) continue
+                val rawCandidate = dto.urlResolved?.trim().orEmpty().ifEmpty { dto.url?.trim().orEmpty() }
+                val resolved = normalizeStreamUrl(rawCandidate)
+                val isHttp = resolved.startsWith("https://", ignoreCase = true) ||
+                    resolved.startsWith("http://", ignoreCase = true)
+                if (!isHttp) continue
 
                 val pathLower = resolved.substringBefore('?').lowercase(Locale.US)
                 if (UNSUPPORTED_PLAYLIST_EXTENSIONS.any { pathLower.endsWith(it) }) continue

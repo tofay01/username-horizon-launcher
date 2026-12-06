@@ -35,7 +35,7 @@ class RadioFeatureTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun radioRepository_filtersHttpsPlayableStations_andRejectsCleartextOrBroken() {
+    fun radioRepository_filtersHttpAndHttpsPlayableStations_andNormalizesTdaStreams() {
         val raw = listOf(
             RadioBrowserStationDto(
                 stationUuid = "u1",
@@ -51,11 +51,22 @@ class RadioFeatureTest {
             ),
             RadioBrowserStationDto(
                 stationUuid = "u2",
-                name = "Cleartext Only Radio",
-                url = "http://stream.example.com/live.mp3",
-                urlResolved = "http://stream.example.com/live.mp3",
+                name = "Chaine 1 Algeria",
+                url = "https://webradio1.tda.dz:8001/Chaine1_64K.mp3",
+                urlResolved = "https://webradio1.tda.dz:8001/Chaine1_64K.mp3",
                 country = "Algeria",
                 countryCode = "DZ",
+                codec = "mp3",
+                bitrate = 64,
+                lastCheckOk = 1,
+            ),
+            RadioBrowserStationDto(
+                stationUuid = "u2b",
+                name = "Cleartext Radio",
+                url = "http://stream.example.com/live.mp3",
+                urlResolved = "http://stream.example.com/live.mp3",
+                country = "Morocco",
+                countryCode = "MA",
                 lastCheckOk = 1,
             ),
             RadioBrowserStationDto(
@@ -73,7 +84,7 @@ class RadioFeatureTest {
             RadioBrowserStationDto(
                 stationUuid = "u5",
                 name = "HLS Live Station",
-                urlResolved = "https://stream.example.com/radio/master.m3u8?token=abc",
+                urlResolved = "https://stream.example.com/radio/master.m3u8?token=abc&amp;v=2",
                 country = "Algeria",
                 countryCode = "dz",
                 codec = "AAC",
@@ -89,12 +100,44 @@ class RadioFeatureTest {
         )
 
         val filtered = RadioRepository.filterAndMapStations(raw)
-        assertEquals(2, filtered.size)
+        assertEquals(4, filtered.size)
         assertEquals("u1", filtered[0].stationUuid)
         assertEquals("FR", filtered[0].countryCode)
         assertEquals("MP3", filtered[0].codec)
-        assertEquals("u5", filtered[1].stationUuid)
+        assertEquals("u2", filtered[1].stationUuid)
         assertEquals("DZ", filtered[1].countryCode)
+        assertEquals("http://webradio1.tda.dz:8001/Chaine1_64K.mp3", filtered[1].streamUrl)
+        assertEquals("u2b", filtered[2].stationUuid)
+        assertEquals("http://stream.example.com/live.mp3", filtered[2].streamUrl)
+        assertEquals("u5", filtered[3].stationUuid)
+        assertEquals("https://stream.example.com/radio/master.m3u8?token=abc&v=2", filtered[3].streamUrl)
+    }
+
+    @Test
+    fun radioPlaybackService_buildsTdaMirrorFallbacksAndHttpsToHttpFallback() {
+        val tdaCandidates = com.example.radio.RadioPlaybackService.buildCandidateStreamUrls(
+            "https://webradio3.tda.dz:8001/Blida_64K.mp3"
+        )
+        assertEquals(
+            listOf(
+                "http://webradio3.tda.dz:8001/Blida_64K.mp3",
+                "http://webradio1.tda.dz:8001/Blida_64K.mp3",
+                "http://webradio2.tda.dz:8001/Blida_64K.mp3",
+                "https://webradio3.tda.dz:8001/Blida_64K.mp3",
+            ),
+            tdaCandidates,
+        )
+
+        val httpsCandidates = com.example.radio.RadioPlaybackService.buildCandidateStreamUrls(
+            "https://radio.example.com/live.mp3"
+        )
+        assertEquals(
+            listOf(
+                "https://radio.example.com/live.mp3",
+                "http://radio.example.com/live.mp3",
+            ),
+            httpsCandidates,
+        )
     }
 
     @Test

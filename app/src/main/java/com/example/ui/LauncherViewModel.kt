@@ -113,6 +113,7 @@ private data class RadioLibraryState(
     val errorMessage: String? = null,
     val detectedCountryCode: String = "FR",
     val filterCountryCode: String? = "FR",
+    val hasExplicitCountryFilter: Boolean = false,
     val searchQuery: String = "",
 )
 
@@ -1038,19 +1039,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openRadioPicker() {
         val current = radioLibraryFlow.value
         if (current.stations.isEmpty() && !current.isLoading) {
-            loadLocalRadioStations()
+            loadLocalRadioStations(useDetectedCountry = !current.hasExplicitCountryFilter)
         }
     }
 
     fun loadLocalRadioStations(
         countryCodeOverride: String? = radioLibraryFlow.value.filterCountryCode,
         query: String = radioLibraryFlow.value.searchQuery,
+        useDetectedCountry: Boolean = !radioLibraryFlow.value.hasExplicitCountryFilter,
     ) {
         radioLoadJob?.cancel()
         radioLoadJob = safeLaunch {
             val s = uiState.value.settings
             val detected = runCatching { radioRepo.resolveCountryCode(s) }.getOrDefault("FR")
-            val activeCountry = countryCodeOverride
+            val activeCountry = if (useDetectedCountry) detected else countryCodeOverride
             radioLibraryFlow.value = radioLibraryFlow.value.copy(
                 isLoading = true,
                 errorMessage = null,
@@ -1077,15 +1079,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadRadioStations(countryCode: String?, query: String) {
-        loadLocalRadioStations(countryCodeOverride = countryCode, query = query)
+        loadLocalRadioStations(countryCodeOverride = countryCode, query = query, useDetectedCountry = false)
     }
 
     fun setRadioCountryFilter(countryCode: String?) {
-        loadLocalRadioStations(countryCodeOverride = countryCode, query = radioLibraryFlow.value.searchQuery)
+        radioLibraryFlow.value = radioLibraryFlow.value.copy(hasExplicitCountryFilter = true)
+        loadLocalRadioStations(
+            countryCodeOverride = countryCode,
+            query = radioLibraryFlow.value.searchQuery,
+            useDetectedCountry = false,
+        )
     }
 
     fun searchRadioStations(query: String) {
-        loadLocalRadioStations(countryCodeOverride = radioLibraryFlow.value.filterCountryCode, query = query)
+        loadLocalRadioStations(
+            countryCodeOverride = radioLibraryFlow.value.filterCountryCode,
+            query = query,
+            useDetectedCountry = !radioLibraryFlow.value.hasExplicitCountryFilter,
+        )
     }
 
     fun playRadioStation(station: RadioStation) {

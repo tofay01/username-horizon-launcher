@@ -9,13 +9,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.example.BuildConfig
 import com.example.MainActivity
 import com.example.R
 import com.example.model.RadioPlaybackStatus
@@ -40,6 +46,10 @@ class RadioPlaybackService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var exoPlayer: ExoPlayer? = null
+    private var candidateUrls: List<String> = emptyList()
+    private var candidateIndex: Int = 0
+    private var hasStartedPlayingCurrent: Boolean = false
+    private var retriedActiveStreamOnce: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -108,6 +118,23 @@ class RadioPlaybackService : Service() {
             errorMessage = null,
         )
 
+        candidateUrls = buildCandidateStreamUrls(station.streamUrl)
+        candidateIndex = 0
+        hasStartedPlayingCurrent = false
+        retriedActiveStreamOnce = false
+
+        val firstUrl = candidateUrls.firstOrNull()
+        if (firstUrl.isNullOrBlank()) {
+            _playbackState.value = RadioPlaybackState(
+                status = RadioPlaybackStatus.ERROR,
+                activeStation = station,
+                errorMessage = "Invalid stream URL",
+            )
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+
         val player = getOrCreatePlayer()
         if (player == null) {
             _playbackState.value = RadioPlaybackState(
@@ -120,23 +147,55 @@ class RadioPlaybackService : Service() {
             return
         }
 
+        playCandidateUrl(player, station, firstUrl)
+    }
+
+    private fun playCandidateUrl(player: ExoPlayer, station: RadioStation, url: String) {
         runCatching {
             player.stop()
             player.clearMediaItems()
-            player.setMediaItem(MediaItem.fromUri(station.streamUrl))
+            player.setMediaItem(MediaItem.fromUri(url))
             player.prepare()
             player.play()
         }.onFailure { err ->
-            _playbackState.value = RadioPlaybackState(
-                status = RadioPlaybackStatus.ERROR,
-                activeStation = station,
-                errorMessage = err.localizedMessage ?: "Stream error",
-            )
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (!tryFallbackCandidate(player, station)) {
+                _playbackState.value = RadioPlaybackState(
+                    status = RadioPlaybackStatus.ERROR,
+                    activeStation = station,
+                    errorMessage = err.localizedMessage ?: "Stream error",
+                )
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
     }
 
+    private fun tryFallbackCandidate(player: ExoPlayer, station: RadioStation): Boolean {
+        if (!hasStartedPlayingCurrent && candidateIndex + 1 < candidateUrls.size) {
+            candidateIndex++
+            _playbackState.value = RadioPlaybackState(
+                status = RadioPlaybackStatus.LOADING,
+                activeStation = station,
+                errorMessage = null,
+            )
+            playCandidateUrl(player, station, candidateUrls[candidateIndex])
+            return true
+        }
+        if (hasStartedPlayingCurrent && !retriedActiveStreamOnce && candidateIndex in candidateUrls.indices) {
+            retriedActiveStreamOnce = true
+            hasStartedPlayingCurrent = false
+            _playbackState.value = RadioPlaybackState(
+                status = RadioPlaybackStatus.LOADING,
+                activeStation = station,
+                errorMessage = null,
+            )
+            playCandidateUrl(player, station, candidateUrls[candidateIndex])
+            return true
+        }
+        return false
+    }
+
+    @OptIn(UnstableApi::class)
     private fun getOrCreatePlayer(): ExoPlayer? {
         exoPlayer?.let { return it }
         return runCatching {
@@ -145,7 +204,17 @@ class RadioPlaybackService : Service() {
                 .setContentType(C.CONTENT_TYPE_MUSIC)
                 .build()
 
+            val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .setKeepPostFor302Redirects(true)
+                .setUserAgent("HorizonTVLauncher/${BuildConfig.VERSION_NAME} (Linux; Android)")
+                .setConnectTimeoutMs(5_000)
+                .setReadTimeoutMs(10_000)
+            val dataSourceFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
+            val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+
             ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaSourceFactory)
                 .build()
                 .apply {
                     setAudioAttributes(attrs, true)
@@ -163,6 +232,9 @@ class RadioPlaybackService : Service() {
                                     )
                                 }
                                 Player.STATE_READY -> {
+                                    if (playWhenReady) {
+                                        hasStartedPlayingCurrent = true
+                                    }
                                     val nextStatus = if (playWhenReady) {
                                         RadioPlaybackStatus.PLAYING
                                     } else {
@@ -186,17 +258,23 @@ class RadioPlaybackService : Service() {
 
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
                             val current = _playbackState.value
-                            if (isPlaying && current.status != RadioPlaybackStatus.PLAYING) {
-                                _playbackState.value = current.copy(
-                                    status = RadioPlaybackStatus.PLAYING,
-                                    errorMessage = null,
-                                )
+                            if (isPlaying) {
+                                hasStartedPlayingCurrent = true
+                                if (current.status != RadioPlaybackStatus.PLAYING) {
+                                    _playbackState.value = current.copy(
+                                        status = RadioPlaybackStatus.PLAYING,
+                                        errorMessage = null,
+                                    )
+                                }
                             }
                         }
 
                         override fun onPlayerError(error: PlaybackException) {
                             val station = _playbackState.value.activeStation
                             runCatching { stop() }
+                            if (station != null && tryFallbackCandidate(this@apply, station)) {
+                                return
+                            }
                             _playbackState.value = RadioPlaybackState(
                                 status = RadioPlaybackStatus.ERROR,
                                 activeStation = station,
@@ -211,6 +289,10 @@ class RadioPlaybackService : Service() {
     }
 
     private fun stopPlayback(clearError: Boolean) {
+        candidateUrls = emptyList()
+        candidateIndex = 0
+        hasStartedPlayingCurrent = false
+        retriedActiveStreamOnce = false
         runCatching {
             exoPlayer?.stop()
             exoPlayer?.clearMediaItems()
@@ -277,8 +359,37 @@ class RadioPlaybackService : Service() {
         const val EXTRA_STATION_CODEC = "extra_station_codec"
         const val EXTRA_STATION_BITRATE = "extra_station_bitrate"
 
+        private val TDA_WEB_RADIO_REGEX = Regex(
+            """^https?://webradio([123])\.tda\.dz(?::800[01])?(/.*)$""",
+            RegexOption.IGNORE_CASE,
+        )
+
         private val _playbackState = MutableStateFlow(RadioPlaybackState())
         val playbackState: StateFlow<RadioPlaybackState> = _playbackState.asStateFlow()
+
+        fun buildCandidateStreamUrls(rawUrl: String): List<String> {
+            val cleaned = rawUrl.trim().replace("&amp;", "&")
+            if (cleaned.isEmpty()) return emptyList()
+            val candidates = LinkedHashSet<String>()
+            val tdaMatch = TDA_WEB_RADIO_REGEX.matchEntire(cleaned)
+            if (tdaMatch != null) {
+                val origNode = tdaMatch.groupValues[1]
+                val path = tdaMatch.groupValues[2]
+                candidates.add("http://webradio$origNode.tda.dz:8001$path")
+                for (node in listOf("1", "2", "3")) {
+                    candidates.add("http://webradio$node.tda.dz:8001$path")
+                }
+                if (cleaned.startsWith("https://", ignoreCase = true)) {
+                    candidates.add(cleaned)
+                }
+            } else {
+                candidates.add(cleaned)
+                if (cleaned.startsWith("https://", ignoreCase = true)) {
+                    candidates.add("http://" + cleaned.substring(8))
+                }
+            }
+            return candidates.toList()
+        }
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
