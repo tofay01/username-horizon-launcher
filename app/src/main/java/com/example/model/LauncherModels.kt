@@ -414,7 +414,6 @@ object InfoCardDefaults {
 data class LauncherSettings(
     val language: LauncherLanguage = LauncherLanguage.FR,
     val appsPerRow: Int = 7,
-    val rowsBelowFavorites: Int = 0,
     val enhancedContrast: Boolean = true,
     val is24HourFormat: Boolean = true,
     val showDate: Boolean = true,

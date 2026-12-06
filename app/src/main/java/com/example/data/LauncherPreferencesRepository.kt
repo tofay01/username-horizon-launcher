@@ -44,7 +44,6 @@ class LauncherPreferencesRepository(private val context: Context) {
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language")
         val APPS_PER_ROW = intPreferencesKey("apps_per_row")
-        val ROWS_BELOW_FAVORITES = intPreferencesKey("rows_below_favorites")
         val ENHANCED_CONTRAST = booleanPreferencesKey("enhanced_contrast")
         val IS_24_HOUR = booleanPreferencesKey("is_24_hour")
         val SHOW_DATE = booleanPreferencesKey("show_date")
@@ -161,7 +160,6 @@ class LauncherPreferencesRepository(private val context: Context) {
             def.copy(
                 language = language,
                 appsPerRow = fastPrefs.getInt("apps_per_row", def.appsPerRow).coerceIn(4, 7),
-                rowsBelowFavorites = fastPrefs.getInt("rows_below_favorites", def.rowsBelowFavorites).coerceIn(0, 3),
                 enhancedContrast = fastPrefs.getBoolean("enhanced_contrast", def.enhancedContrast),
                 is24HourFormat = fastPrefs.getBoolean("is_24_hour", def.is24HourFormat),
                 showDate = fastPrefs.getBoolean("show_date", def.showDate),
@@ -214,7 +212,6 @@ class LauncherPreferencesRepository(private val context: Context) {
                 .putBoolean("initialized", true)
                 .putString("language", updated.language.code)
                 .putInt("apps_per_row", updated.appsPerRow)
-                .putInt("rows_below_favorites", updated.rowsBelowFavorites)
                 .putBoolean("enhanced_contrast", updated.enhancedContrast)
                 .putBoolean("is_24_hour", updated.is24HourFormat)
                 .putBoolean("show_date", updated.showDate)
@@ -270,7 +267,6 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.LANGUAGE] = updated.language.code
             prefs[Keys.APPS_PER_ROW] = updated.appsPerRow
             prefs[Keys.MIGRATED_SEVEN_PER_ROW] = true
-            prefs[Keys.ROWS_BELOW_FAVORITES] = updated.rowsBelowFavorites
             prefs[Keys.ENHANCED_CONTRAST] = updated.enhancedContrast
             prefs[Keys.IS_24_HOUR] = updated.is24HourFormat
             prefs[Keys.SHOW_DATE] = updated.showDate
@@ -427,7 +423,6 @@ class LauncherPreferencesRepository(private val context: Context) {
         return LauncherSettings(
             language = language,
             appsPerRow = resolvedAppsPerRow,
-            rowsBelowFavorites = (prefs[Keys.ROWS_BELOW_FAVORITES] ?: defaultSettings.rowsBelowFavorites).coerceIn(0, 3),
             enhancedContrast = prefs[Keys.ENHANCED_CONTRAST] ?: defaultSettings.enhancedContrast,
             is24HourFormat = prefs[Keys.IS_24_HOUR] ?: defaultSettings.is24HourFormat,
             showDate = prefs[Keys.SHOW_DATE] ?: defaultSettings.showDate,

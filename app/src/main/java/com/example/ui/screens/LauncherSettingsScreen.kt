@@ -223,7 +223,7 @@ fun LauncherSettingsScreen(
                 focusRequester = firstControlFocusRequester,
             )
 
-            // Applications par ligne: 4, 5, 6, 7
+            // Applications favoris: 4, 5, 6, 7
             Text(
                 text = strings.appsPerRow,
                 style = MaterialTheme.typography.titleMedium,
@@ -237,22 +237,6 @@ fun LauncherSettingsScreen(
                 accentColor = accent,
                 onSelect = { count -> onUpdateSettings { it.copy(appsPerRow = count) } },
                 testTagPrefix = "apps_per_row",
-            )
-
-            // Lignes sous les favoris: 0, 1, 2, 3
-            Text(
-                text = strings.rowsBelowFavorites,
-                style = MaterialTheme.typography.titleMedium,
-                color = PureWhite,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            GlassSegmentedSelector(
-                options = listOf(0, 1, 2, 3),
-                selected = settings.rowsBelowFavorites,
-                labelProvider = { it.toString() },
-                accentColor = accent,
-                onSelect = { rows -> onUpdateSettings { it.copy(rowsBelowFavorites = rows) } },
-                testTagPrefix = "rows_below",
             )
 
             // Taille / zoom du شريط المفضلة (60%..130%)

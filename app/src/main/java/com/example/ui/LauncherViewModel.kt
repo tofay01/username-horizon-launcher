@@ -837,7 +837,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val preset = s.themePreset
             s.copy(
                 appsPerRow = 7,
-                rowsBelowFavorites = 0,
                 enhancedContrast = true,
                 animationsEnabled = true,
                 advancedEffectsEnabled = true,

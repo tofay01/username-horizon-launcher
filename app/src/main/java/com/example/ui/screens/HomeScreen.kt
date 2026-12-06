@@ -298,7 +298,7 @@ fun HomeScreen(
             val centerFocusIdx = if (favoriteRows.isNotEmpty()) (favoriteRows[0].size - 1) / 2 else 0
             val dockGlassAlpha = settings.effectiveDockBgAlpha()
             val tileSpacing = ((if (!isCompactWidth && (settings.iconSize == AppIconSize.LARGE || perRow >= 7)) 6f else 8f) * dockScale).dp
-            val useScroll = isCompactWidth || settings.rowsBelowFavorites > 0 || favoriteRows.size > 1
+            val useScroll = isCompactWidth || favoriteRows.size > 1
             var showCalendarInLeftSlot by rememberSaveable(settings.showCalendarWidget) {
                 mutableStateOf(!settings.showPrayerWidget && settings.showCalendarWidget)
             }
@@ -863,40 +863,6 @@ fun HomeScreen(
                                         .testTag("home_favorites_dock"),
                                 ) {
                                     dockContent()
-                                }
-                            }
-                        }
-                    }
-
-                    // Extra rows below favorites ("Lignes sous les favoris": 0..3)
-                    if (settings.rowsBelowFavorites > 0) {
-                        val favPackages = state.favoriteApps.map { it.packageName }.toSet()
-                        val remaining = state.visibleAppsOrdered.filterNot { favPackages.contains(it.packageName) }
-                        val rows = remaining.chunked(perRow).take(settings.rowsBelowFavorites)
-
-                        rows.forEach { rowApps ->
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(tileSpacing),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                            ) {
-                                rowApps.forEach { app ->
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        AppIconCard(
-                                            app = app,
-                                            settings = settings,
-                                            onClick = { onLaunchApp(app) },
-                                            onLongClick = { onOpenContextApp(app) },
-                                            showLabelBelow = true,
-                                        )
-                                    }
-                                }
-                                repeat((perRow - rowApps.size).coerceAtLeast(0)) {
-                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }

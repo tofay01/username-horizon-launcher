@@ -245,6 +245,10 @@ class MainActivityLaunchTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("launcher_settings_back").assertIsDisplayed()
+        composeRule.onNodeWithText("Applications favoris").assertIsDisplayed()
+        composeRule.onNodeWithText("Applications par ligne").assertDoesNotExist()
+        composeRule.onNodeWithText("Lignes sous les favoris").assertDoesNotExist()
+        composeRule.onNodeWithTag("rows_below_0").assertDoesNotExist()
     }
 
     @Test
@@ -401,7 +405,7 @@ class HomeScreenTilesTest {
         )
         var navigatedTo: LauncherDestination? = null
         val state = LauncherUiState(
-            settings = LauncherSettings(rowsBelowFavorites = 0),
+            settings = LauncherSettings(),
             destination = LauncherDestination.HOME,
             allApps = installedOnly,
             favoriteApps = emptyList(),

@@ -261,7 +261,6 @@ class NewsTickerFeatureTest {
         val state = LauncherUiState(
             settings = LauncherSettings(
                 appsPerRow = 7,
-                rowsBelowFavorites = 0,
                 favoritePackages = sampleApps.map { it.packageName },
                 showNewsTicker = true,
             ),
