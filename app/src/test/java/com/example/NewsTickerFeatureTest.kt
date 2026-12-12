@@ -2,8 +2,10 @@ package com.example
 
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
@@ -368,5 +370,62 @@ class NewsTickerFeatureTest {
         composeRule.onNodeWithTag("toggle_show_news_ticker").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertFalse(stateHolder.value.settings.showNewsTicker)
+    }
+
+    @Test
+    fun newsTickerBar_rendersSmoothMarqueeInLtrAndArabicRtl() {
+        val sampleArticles = listOf(
+            NewsArticle(
+                id = "a1",
+                title = "قمة اقتصادية دولية تنطلق اليوم",
+                sourceName = "Al Jazeera",
+                category = NewsCategory.POLITICS,
+            ),
+            NewsArticle(
+                id = "a2",
+                title = "Championship match ends in dramatic draw",
+                sourceName = "BBC Sport",
+                category = NewsCategory.SPORTS,
+            ),
+        )
+        val settingsState = mutableStateOf(LauncherSettings(language = LauncherLanguage.EN))
+
+        composeRule.setContent {
+            HorizonLauncherTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides
+                        if (settingsState.value.language == LauncherLanguage.AR) {
+                            androidx.compose.ui.unit.LayoutDirection.Rtl
+                        } else {
+                            androidx.compose.ui.unit.LayoutDirection.Ltr
+                        }
+                ) {
+                    com.example.ui.components.TvNewsTickerBar(
+                        articles = sampleArticles,
+                        isLoading = false,
+                        errorMessage = null,
+                        settings = settingsState.value,
+                        strings = com.example.model.LauncherStrings.get(settingsState.value.language),
+                        accent = androidx.compose.ui.graphics.Color(0xFF38BDF8),
+                        onClick = {},
+                        modifier = androidx.compose.ui.Modifier
+                            .testTag("test_smooth_ticker")
+                            .fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("test_smooth_ticker").assertIsDisplayed()
+        composeRule.onAllNodes(
+            androidx.compose.ui.test.hasText("[Politics] قمة اقتصادية دولية تنطلق اليوم (Al Jazeera)   ●   "),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+
+        // Switch to Arabic RTL and verify smooth ticker re-measures cleanly without overflow or timeout
+        settingsState.value = settingsState.value.copy(language = LauncherLanguage.AR)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("test_smooth_ticker").assertIsDisplayed()
     }
 }

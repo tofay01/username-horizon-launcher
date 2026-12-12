@@ -2083,32 +2083,6 @@ val Icons.Rounded.Radio: ImageVector
         }.build().also { _Rounded_Radio = it }
     }
 
-private var _Rounded_Pause: ImageVector? = null
-val Icons.Rounded.Pause: ImageVector
-    get() {
-        _Rounded_Pause?.let { return it }
-        return ImageVector.Builder(name = "Rounded.Pause", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(8.0f, 19.0f)
-                curveToRelative(1.1f, 0f, 2.0f, -0.9f, 2.0f, -2.0f)
-                verticalLineTo(7.0f)
-                curveToRelative(0f, -1.1f, -0.9f, -2.0f, -2.0f, -2.0f)
-                reflectiveCurveToRelative(-2.0f, 0.9f, -2.0f, 2.0f)
-                verticalLineToRelative(10.0f)
-                curveToRelative(0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
-                close()
-                moveTo(14.0f, 7.0f)
-                verticalLineToRelative(10.0f)
-                curveToRelative(0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
-                reflectiveCurveToRelative(2.0f, -0.9f, 2.0f, -2.0f)
-                verticalLineTo(7.0f)
-                curveToRelative(0f, -1.1f, -0.9f, -2.0f, -2.0f, -2.0f)
-                reflectiveCurveToRelative(-2.0f, 0.9f, -2.0f, 2.0f)
-                close()
-            }
-        }.build().also { _Rounded_Pause = it }
-    }
-
 private var _Rounded_Newspaper: ImageVector? = null
 val Icons.Rounded.Newspaper: ImageVector
     get() {

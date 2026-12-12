@@ -12,14 +12,3 @@ val LuminousIce = Color(0xFF7DD3FC)
 val PureWhite = Color(0xFFF8FAFC)
 val MutedSlate = Color(0xFFCBD5E1)
 val EmeraldGlow = Color(0xFF10B981)
-val AmberGlow = Color(0xFFF59E0B)
-val VioletGlow = Color(0xFFA855F7)
-val RoseGlow = Color(0xFFF43F5E)
-
-val Purple80 = BrightCyan
-val PurpleGrey80 = MutedSlate
-val Pink80 = LuminousIce
-
-val Purple40 = RoyalNavy
-val PurpleGrey40 = MidnightCobalt
-val Pink40 = BrightCyan
