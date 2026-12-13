@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.example.model.AppItem
+import com.example.model.LauncherLanguage
 import com.example.model.NetworkStatus
 import com.example.model.NetworkType
 import com.example.ui.components.invalidateAppIconVisual
@@ -503,12 +504,89 @@ class InstalledAppsRepository(private val context: Context) {
 
     companion object {
         private const val KEY_SNAPSHOT_JSON = "snapshot_json"
+        const val VIRTUAL_CALENDAR_PACKAGE = "com.horizon.launcher.calendar"
 
         @Volatile
         private var memoryAppsCache: List<AppItem> = emptyList()
 
         @Volatile
         private var memoryCacheDirPath: String? = null
+
+        fun createCalendarShortcutItem(language: LauncherLanguage): AppItem {
+            val label = when (language) {
+                LauncherLanguage.FR -> "Calendrier"
+                LauncherLanguage.AR -> "الرزنامة"
+                LauncherLanguage.EN -> "Calendar"
+            }
+            return AppItem(
+                packageName = VIRTUAL_CALENDAR_PACKAGE,
+                label = label,
+                activityName = "HorizonCalendar",
+                icon = null,
+                banner = null,
+                isSystemApp = true,
+            )
+        }
+
+        fun resolveDefaultFavoritePackages(installedApps: List<AppItem>): List<String> {
+            fun findFirstMatching(
+                preferredPackages: List<String>,
+                fallbackPredicate: (AppItem) -> Boolean,
+            ): String? {
+                for (pkg in preferredPackages) {
+                    val exact = installedApps.firstOrNull { it.packageName.equals(pkg, ignoreCase = true) }
+                    if (exact != null) return exact.packageName
+                }
+                return installedApps.firstOrNull(fallbackPredicate)?.packageName
+            }
+
+            val youtubePkg = findFirstMatching(
+                preferredPackages = listOf(
+                    "com.google.android.youtube.tv",
+                    "com.google.android.youtube",
+                    "com.google.android.youtube.tvkids",
+                    "com.liskovsoft.smarttubetv.stable",
+                    "com.liskovsoft.smarttubetv",
+                    "app.revanced.android.youtube",
+                ),
+                fallbackPredicate = { app ->
+                    app.label.contains("youtube", ignoreCase = true) ||
+                        app.packageName.contains("youtube", ignoreCase = true)
+                },
+            )
+
+            val netflixPkg = findFirstMatching(
+                preferredPackages = listOf(
+                    "com.netflix.ninja",
+                    "com.netflix.mediaclient",
+                ),
+                fallbackPredicate = { app ->
+                    app.label.contains("netflix", ignoreCase = true) ||
+                        app.packageName.contains("netflix", ignoreCase = true)
+                },
+            )
+
+            val playStorePkg = findFirstMatching(
+                preferredPackages = listOf(
+                    "com.android.vending",
+                    "com.google.android.finsky",
+                ),
+                fallbackPredicate = { app ->
+                    val lowerLabel = app.label.lowercase()
+                    lowerLabel.contains("play store") ||
+                        (lowerLabel.contains("google play") &&
+                            !lowerLabel.contains("service") &&
+                            !lowerLabel.contains("game"))
+                },
+            )
+
+            return buildList {
+                youtubePkg?.let { add(it) }
+                netflixPkg?.let { if (!contains(it)) add(it) }
+                playStorePkg?.let { if (!contains(it)) add(it) }
+                if (!contains(VIRTUAL_CALENDAR_PACKAGE)) add(VIRTUAL_CALENDAR_PACKAGE)
+            }
+        }
 
         fun isDefaultHomeLauncher(context: Context): Boolean {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

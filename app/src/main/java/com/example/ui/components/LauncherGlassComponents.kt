@@ -121,6 +121,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.InstalledAppsRepository
 import com.example.model.AppIconShape
 import com.example.model.AppIconSize
 import com.example.model.AppItem
@@ -629,7 +630,8 @@ fun AppIconCard(
         )
     }
     val bitmap = visual.bitmap
-    val ambient = visual.ambientColor
+    val isVirtualCalendar = app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE
+    val ambient = if (isVirtualCalendar) Color(0xFFEF4444) else visual.ambientColor
     val dockScale = settings.dockScalePercent.coerceIn(60, 130) / 100f
     val cornerRadius = settings.cardCornerRadiusDp.dp
     val tileShape: Shape = when (settings.iconShape) {
@@ -873,7 +875,12 @@ fun AppIconCard(
                                     )
                                 ),
                         ) {
-                            if (bitmap != null) {
+                            if (isVirtualCalendar) {
+                                CalendarShortcutBadge(
+                                    settings = settings,
+                                    size = innerIconSize,
+                                )
+                            } else if (bitmap != null) {
                                 Image(
                                     bitmap = bitmap,
                                     contentDescription = app.label,

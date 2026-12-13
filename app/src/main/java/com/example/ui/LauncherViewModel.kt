@@ -213,7 +213,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val radioPlayback = arr[17] as RadioPlaybackState
         val newsFeed = arr[18] as NewsFeedState
 
-        val orderedAll = applyCustomOrder(allApps, settings.customAppOrder)
+        val calendarShortcut = InstalledAppsRepository.createCalendarShortcutItem(settings.language)
+        val allAppsWithBuiltin = if (allApps.any { it.packageName == calendarShortcut.packageName }) {
+            allApps
+        } else {
+            allApps + calendarShortcut
+        }
+        val orderedAll = applyCustomOrder(allAppsWithBuiltin, settings.customAppOrder)
         val visibleOrdered = orderedAll.filterNot { settings.hiddenPackages.contains(it.packageName) }
         val hiddenList = orderedAll.filter { settings.hiddenPackages.contains(it.packageName) }
 
@@ -300,7 +306,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (cachedApps.isNotEmpty()) {
             allAppsFlow.value = cachedApps
         }
-        val orderedAll = applyCustomOrder(cachedApps, settings.customAppOrder)
+        val calendarShortcut = InstalledAppsRepository.createCalendarShortcutItem(settings.language)
+        val cachedAppsWithBuiltin = if (cachedApps.any { it.packageName == calendarShortcut.packageName }) {
+            cachedApps
+        } else {
+            cachedApps + calendarShortcut
+        }
+        val orderedAll = applyCustomOrder(cachedAppsWithBuiltin, settings.customAppOrder)
         val visibleOrdered = orderedAll.filterNot { settings.hiddenPackages.contains(it.packageName) }
         val hiddenList = orderedAll.filter { settings.hiddenPackages.contains(it.packageName) }
         val mapByPkg = visibleOrdered.associateBy { it.packageName }
@@ -528,6 +540,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (apps !== current) {
                 allAppsFlow.value = apps
             }
+            seedDefaultFavoritesIfNeeded(apps)
+        }
+    }
+
+    private suspend fun seedDefaultFavoritesIfNeeded(installedApps: List<AppItem>) {
+        val current = uiState.value.settings
+        if (current.defaultFavoritesSeeded || current.favoritePackages.isNotEmpty()) return
+        val defaults = InstalledAppsRepository.resolveDefaultFavoritePackages(installedApps)
+            .filterNot { current.hiddenPackages.contains(it) }
+        runCatching {
+            prefsRepo.updateSettings { s ->
+                if (s.defaultFavoritesSeeded || s.favoritePackages.isNotEmpty()) {
+                    s
+                } else {
+                    s.copy(
+                        favoritePackages = defaults,
+                        defaultFavoritesSeeded = true,
+                    )
+                }
+            }
         }
     }
 
@@ -653,6 +685,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchApp(app: AppItem) {
+        if (app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+            navigateTo(LauncherDestination.CALENDAR_DETAIL)
+            return
+        }
         val launched = appsRepo.launchApp(app.packageName)
         if (!launched) {
             showStatus("Impossible d'ouvrir ${app.label}")
@@ -661,11 +697,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openAppInfo(app: AppItem) {
         contextAppFlow.value = null
+        if (app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+            navigateTo(LauncherDestination.CALENDAR_DETAIL)
+            return
+        }
         appsRepo.openAppInfo(app.packageName)
     }
 
     fun uninstallApp(app: AppItem, launcherContext: android.content.Context? = null) {
         contextAppFlow.value = null
+        if (app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+            showStatus(LauncherStrings.get(uiState.value.settings.language).systemAppCannotUninstall)
+            return
+        }
         if (app.isSystemApp) {
             showStatus(LauncherStrings.get(uiState.value.settings.language).systemAppCannotUninstall)
             appsRepo.openAppInfo(app.packageName)
@@ -717,16 +761,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleAiToolShortcut(storageKey: String) {
-        val current = uiState.value.settings.aiToolShortcuts.take(4)
-        if (!current.contains(storageKey) && current.size >= 4) {
+        val maxTools = LauncherSettings.MAX_TOOL_SHORTCUTS
+        val current = uiState.value.settings.aiToolShortcuts.take(maxTools)
+        if (!current.contains(storageKey) && current.size >= maxTools) {
             showStatus(LauncherStrings.get(uiState.value.settings.language).aiBarMaxReached)
             return
         }
         updateSettings { s ->
-            val list = s.aiToolShortcuts.take(4).toMutableList()
+            val list = s.aiToolShortcuts.take(maxTools).toMutableList()
             if (list.contains(storageKey)) {
                 list.remove(storageKey)
-            } else if (list.size < 4) {
+            } else if (list.size < maxTools) {
                 list.add(storageKey)
             }
             s.copy(aiToolShortcuts = list)
@@ -754,7 +799,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             storageKey.startsWith("app:") -> {
                 val pkg = storageKey.removePrefix("app:")
-                if (!appsRepo.launchApp(pkg)) {
+                if (pkg == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+                    navigateTo(LauncherDestination.CALENDAR_DETAIL)
+                } else if (!appsRepo.launchApp(pkg)) {
                     showStatus(pkg)
                 }
             }
@@ -769,7 +816,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             } else {
                 current.add(packageName)
             }
-            s.copy(favoritePackages = current)
+            s.copy(favoritePackages = current, defaultFavoritesSeeded = true)
         }
     }
 
@@ -783,7 +830,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val item = favs.removeAt(idx)
                 favs.add(newIdx, item)
             }
-            s.copy(favoritePackages = favs)
+            s.copy(favoritePackages = favs, defaultFavoritesSeeded = true)
         }
     }
 
@@ -810,7 +857,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 hidden.add(packageName)
             }
             val favs = s.favoritePackages.filterNot { hidden.contains(it) }
-            s.copy(hiddenPackages = hidden, favoritePackages = favs)
+            s.copy(hiddenPackages = hidden, favoritePackages = favs, defaultFavoritesSeeded = true)
         }
     }
 

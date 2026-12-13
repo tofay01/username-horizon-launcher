@@ -47,6 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
@@ -55,7 +56,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import com.example.ui.icons.Apps
-import com.example.ui.icons.AutoAwesome
 import com.example.ui.icons.DeleteOutline
 import com.example.ui.icons.GraphicEq
 import com.example.ui.icons.Input
@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import com.example.data.InstalledAppsRepository
 import com.example.model.AiToolPreset
 import com.example.model.AppIconSize
 import com.example.model.AppItem
@@ -117,6 +118,7 @@ import com.example.model.DockStyle
 import com.example.model.GestureType
 import com.example.model.LauncherDestination
 import com.example.model.LauncherLanguage
+import com.example.model.LauncherSettings
 import com.example.model.LauncherStrings
 import com.example.model.LocalizedStrings
 import com.example.model.NetworkType
@@ -124,10 +126,12 @@ import com.example.model.RadioPlaybackStatus
 import com.example.model.RadioStation
 import com.example.ui.LauncherUiState
 import com.example.ui.components.AppIconCard
+import com.example.ui.components.CalendarShortcutBadge
 import com.example.ui.components.ConcentricOrbitBackdrop
 import com.example.ui.components.ContrastText
 import com.example.ui.components.FocusSoundPlayer
 import com.example.ui.components.FuturisticDockContainer
+import com.example.ui.components.extractAppIconVisual
 import com.example.ui.components.LocalNavigationSoundEnabled
 import com.example.ui.components.LocalTvFocusEnabled
 import com.example.ui.components.OrbitAllAppsButton
@@ -965,7 +969,7 @@ fun HomeScreen(
                                 },
                             )
                             ContextMenuItem(
-                                icon = Icons.Rounded.AutoAwesome,
+                                icon = Icons.Rounded.Build,
                                 label = strings.manageAiToolsAction,
                                 accent = accent,
                                 testTag = "ai_dialog_manage_btn",
@@ -1026,6 +1030,7 @@ fun AppContextDialog(
     val strings = LauncherStrings.get(state.settings.language)
     val accent = state.settings.accentColor
     val isFav = state.favoriteApps.any { it.packageName == app.packageName }
+    val isVirtualCalendar = app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE
     val dialogPrimaryFocus = remember(app.packageName) { FocusRequester() }
 
     LaunchedEffect(app.packageName) {
@@ -1054,16 +1059,18 @@ fun AppContextDialog(
                             onDismiss()
                         },
                     )
-                    ContextMenuItem(
-                        icon = Icons.Rounded.DeleteOutline,
-                        label = strings.uninstallAppAction,
-                        accent = Color(0xFFF43F5E),
-                        iconTint = Color(0xFFFCA5A5),
-                        testTag = "context_uninstall_app_btn",
-                        onClick = {
-                            onUninstallApp(app)
-                        },
-                    )
+                    if (!isVirtualCalendar) {
+                        ContextMenuItem(
+                            icon = Icons.Rounded.DeleteOutline,
+                            label = strings.uninstallAppAction,
+                            accent = Color(0xFFF43F5E),
+                            iconTint = Color(0xFFFCA5A5),
+                            testTag = "context_uninstall_app_btn",
+                            onClick = {
+                                onUninstallApp(app)
+                            },
+                        )
+                    }
                     ContextMenuItem(
                         icon = Icons.Rounded.Apps,
                         label = strings.openAppAction,
@@ -1102,13 +1109,15 @@ fun AppContextDialog(
                             onDismiss()
                         },
                     )
-                    ContextMenuItem(
-                        icon = Icons.Rounded.Info,
-                        label = strings.appInfoAction,
-                        accent = accent,
-                        testTag = "context_app_info_btn",
-                        onClick = { onOpenAppInfo(app) },
-                    )
+                    if (!isVirtualCalendar) {
+                        ContextMenuItem(
+                            icon = Icons.Rounded.Info,
+                            label = strings.appInfoAction,
+                            accent = accent,
+                            testTag = "context_app_info_btn",
+                            onClick = { onOpenAppInfo(app) },
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -1854,7 +1863,7 @@ private fun HorizontalAiToolsBar(
 ) {
     val settings = state.settings
     val accent = settings.accentColor
-    val visibleShortcuts = settings.aiToolShortcuts.take(4)
+    val visibleShortcuts = settings.aiToolShortcuts.take(LauncherSettings.MAX_TOOL_SHORTCUTS)
     val barHeight = if (isCompact) 54.dp else 56.dp
     val itemSize = 48.dp
     val iconGlyphSize = if (isCompact) 16.dp else 18.dp
@@ -1903,7 +1912,7 @@ private fun HorizontalAiToolsBar(
                     .horizontalScroll(rememberScrollState()),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
+                    imageVector = Icons.Rounded.Build,
                     contentDescription = strings.aiToolsTitle,
                     tint = accent,
                     modifier = Modifier.size(if (isCompact) 14.dp else 16.dp),
@@ -1912,6 +1921,7 @@ private fun HorizontalAiToolsBar(
                 visibleShortcuts.forEach { storageKey ->
                     AiBarShortcutButton(
                         storageKey = storageKey,
+                        settings = settings,
                         allApps = state.allApps,
                         accent = accent,
                         sizeDp = itemSize,
@@ -2158,6 +2168,7 @@ private fun HorizontalAiToolsBar(
 @Composable
 private fun AiBarShortcutButton(
     storageKey: String,
+    settings: LauncherSettings,
     allApps: List<AppItem>,
     accent: Color,
     sizeDp: androidx.compose.ui.unit.Dp,
@@ -2186,6 +2197,7 @@ private fun AiBarShortcutButton(
         wasFocused = isFocused
     }
 
+    val isVirtualCalendar = storageKey == "app:${InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE}"
     val preset = if (storageKey.startsWith("preset:")) {
         AiToolPreset.byId(storageKey.removePrefix("preset:"))
     } else null
@@ -2206,7 +2218,11 @@ private fun AiBarShortcutButton(
             null
         }
     }
-    val itemAccent = preset?.let { Color(it.accentHex) } ?: accent
+    val itemAccent = when {
+        isVirtualCalendar -> Color(0xFFEF4444)
+        preset != null -> Color(preset.accentHex)
+        else -> accent
+    }
 
     val scale by animateFloatAsState(
         targetValue = if (highlighted) 1.08f else 1f,
@@ -2280,6 +2296,10 @@ private fun AiBarShortcutButton(
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             when {
+                isVirtualCalendar -> CalendarShortcutBadge(
+                    settings = settings,
+                    size = (sizeDp - 22.dp).coerceAtLeast(18.dp),
+                )
                 iconBitmap != null -> Image(
                     bitmap = iconBitmap,
                     contentDescription = matchingApp?.label ?: preset?.label ?: storageKey,
@@ -2295,8 +2315,8 @@ private fun AiBarShortcutButton(
                     color = PureWhite,
                 )
                 else -> Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = storageKey,
+                    imageVector = Icons.Rounded.Build,
+                    contentDescription = matchingApp?.label ?: storageKey,
                     tint = PureWhite,
                     modifier = Modifier.size(20.dp),
                 )
@@ -2313,7 +2333,8 @@ private fun AiToolsPickerDialog(
     onToggleAiTool: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val activeShortcuts = state.settings.aiToolShortcuts.take(4)
+    val maxTools = LauncherSettings.MAX_TOOL_SHORTCUTS
+    val activeShortcuts = state.settings.aiToolShortcuts.take(maxTools)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF0C1E44),
@@ -2327,11 +2348,11 @@ private fun AiToolsPickerDialog(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent)
+                    Icon(Icons.Rounded.Build, contentDescription = null, tint = accent)
                     Text(strings.aiToolsTitle)
                 }
                 Text(
-                    text = "${activeShortcuts.size}/4",
+                    text = "${activeShortcuts.size}/$maxTools",
                     style = MaterialTheme.typography.titleMedium,
                     color = accent,
                 )
@@ -2345,6 +2366,94 @@ private fun AiToolsPickerDialog(
                     .heightIn(max = 380.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                if (state.visibleAppsOrdered.isNotEmpty()) {
+                    Text(
+                        text = strings.aiInstalledAppsSectionTitle,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
+                    )
+                    state.visibleAppsOrdered.forEach { app ->
+                        val key = "app:${app.packageName}"
+                        val added = activeShortcuts.contains(key)
+                        val isVirtualCal = app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE
+                        val drawable = app.icon ?: app.banner
+                        val iconBmp = remember(app.packageName, drawable != null, accent) {
+                            if (drawable != null) {
+                                extractAppIconVisual(
+                                    drawable = drawable,
+                                    fallbackAccent = accent,
+                                    cacheKey = "${app.packageName}:${app.icon == null && app.banner != null}",
+                                ).bitmap
+                            } else null
+                        }
+                        TvFocusableSurface(
+                            onClick = { onToggleAiTool(key) },
+                            accentColor = accent,
+                            shape = RoundedCornerShape(12.dp),
+                            baseColor = Color.White.copy(alpha = 0.08f),
+                            isSelected = added,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ai_picker_item_app_${app.packageName}"),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    when {
+                                        isVirtualCal -> CalendarShortcutBadge(
+                                            settings = state.settings,
+                                            size = 30.dp,
+                                        )
+                                        iconBmp != null -> Image(
+                                            bitmap = iconBmp,
+                                            contentDescription = app.label,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)),
+                                        )
+                                        else -> Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(accent.copy(alpha = 0.22f)),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Apps,
+                                                contentDescription = app.label,
+                                                tint = PureWhite,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = app.label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = PureWhite,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = if (added) Icons.Rounded.CheckCircle else Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = if (added) EmeraldGlow else PureWhite.copy(alpha = 0.8f),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
                 Text(
                     text = strings.aiPresetSectionTitle,
                     style = MaterialTheme.typography.labelLarge,
@@ -2356,7 +2465,7 @@ private fun AiToolsPickerDialog(
                         onClick = { onToggleAiTool(preset.storageKey) },
                         accentColor = Color(preset.accentHex),
                         shape = RoundedCornerShape(12.dp),
-                        baseColor = Color.White.copy(alpha = 0.08f),
+                        baseColor = Color.White.copy(alpha = 0.06f),
                         isSelected = added,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2373,7 +2482,7 @@ private fun AiToolsPickerDialog(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(32.dp)
+                                        .size(30.dp)
                                         .clip(CircleShape)
                                         .background(Color(preset.accentHex).copy(alpha = 0.35f)),
                                 ) {
@@ -2390,52 +2499,6 @@ private fun AiToolsPickerDialog(
                                 contentDescription = null,
                                 tint = if (added) EmeraldGlow else PureWhite.copy(alpha = 0.8f),
                             )
-                        }
-                    }
-                }
-
-                if (state.visibleAppsOrdered.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = strings.aiInstalledAppsSectionTitle,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                    )
-                    state.visibleAppsOrdered.forEach { app ->
-                        val key = "app:${app.packageName}"
-                        val added = activeShortcuts.contains(key)
-                        TvFocusableSurface(
-                            onClick = { onToggleAiTool(key) },
-                            accentColor = accent,
-                            shape = RoundedCornerShape(12.dp),
-                            baseColor = Color.White.copy(alpha = 0.07f),
-                            isSelected = added,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("ai_picker_item_app_${app.packageName}"),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            ) {
-                                Text(
-                                    text = app.label,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = PureWhite,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = if (added) Icons.Rounded.CheckCircle else Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    tint = if (added) EmeraldGlow else PureWhite.copy(alpha = 0.8f),
-                                )
-                            }
                         }
                     }
                 }

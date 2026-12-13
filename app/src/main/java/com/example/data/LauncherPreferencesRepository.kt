@@ -89,6 +89,7 @@ class LauncherPreferencesRepository(private val context: Context) {
         val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val IGNORED_UPDATE_TAG = stringPreferencesKey("ignored_update_tag")
         val FAVORITE_PACKAGES = stringPreferencesKey("favorite_packages")
+        val DEFAULT_FAVORITES_SEEDED = booleanPreferencesKey("default_favorites_seeded")
         val AI_TOOL_SHORTCUTS = stringPreferencesKey("ai_tool_shortcuts")
         val CUSTOM_APP_ORDER = stringPreferencesKey("custom_app_order")
         val HIDDEN_PACKAGES = stringPreferencesKey("hidden_packages")
@@ -150,12 +151,17 @@ class LauncherPreferencesRepository(private val context: Context) {
             } ?: def.clockTheme
             val favsRaw = fastPrefs.getString("favorite_packages", null)
             val favorites = favsRaw?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
+            val defaultFavsSeeded = if (fastPrefs.contains("default_favorites_seeded")) {
+                fastPrefs.getBoolean("default_favorites_seeded", false)
+            } else {
+                favorites.isNotEmpty()
+            }
             val orderRaw = fastPrefs.getString("custom_app_order", null)
             val appOrder = orderRaw?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
             val hiddenRaw = fastPrefs.getString("hidden_packages", null)
             val hidden = hiddenRaw?.split("|")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
             val aiRaw = fastPrefs.getString("ai_tool_shortcuts", null)
-            val aiTools = aiRaw?.split("|")?.filter { it.isNotBlank() }?.take(4) ?: emptyList()
+            val aiTools = aiRaw?.split("|")?.filter { it.isNotBlank() }?.take(LauncherSettings.MAX_TOOL_SHORTCUTS) ?: emptyList()
 
             def.copy(
                 language = language,
@@ -187,6 +193,7 @@ class LauncherPreferencesRepository(private val context: Context) {
                 showHdmiSourcesBar = fastPrefs.getBoolean("show_hdmi_bar", def.showHdmiSourcesBar),
                 showNewsTicker = fastPrefs.getBoolean("show_news_ticker", def.showNewsTicker),
                 favoritePackages = favorites,
+                defaultFavoritesSeeded = defaultFavsSeeded,
                 aiToolShortcuts = aiTools,
                 customAppOrder = appOrder,
                 hiddenPackages = hidden,
@@ -239,6 +246,7 @@ class LauncherPreferencesRepository(private val context: Context) {
                 .putBoolean("show_hdmi_bar", updated.showHdmiSourcesBar)
                 .putBoolean("show_news_ticker", updated.showNewsTicker)
                 .putString("favorite_packages", updated.favoritePackages.joinToString("|"))
+                .putBoolean("default_favorites_seeded", updated.defaultFavoritesSeeded)
                 .putString("ai_tool_shortcuts", updated.aiToolShortcuts.joinToString("|"))
                 .putString("custom_app_order", updated.customAppOrder.joinToString("|"))
                 .putString("hidden_packages", updated.hiddenPackages.joinToString("|"))
@@ -312,6 +320,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             prefs[Keys.AUTO_CHECK_UPDATES] = updated.autoCheckUpdatesOnStartup
             prefs[Keys.IGNORED_UPDATE_TAG] = updated.ignoredUpdateTag
             prefs[Keys.FAVORITE_PACKAGES] = updated.favoritePackages.joinToString("|")
+            prefs[Keys.DEFAULT_FAVORITES_SEEDED] = updated.defaultFavoritesSeeded
             prefs[Keys.AI_TOOL_SHORTCUTS] = updated.aiToolShortcuts.joinToString("|")
             prefs[Keys.CUSTOM_APP_ORDER] = updated.customAppOrder.joinToString("|")
             prefs[Keys.HIDDEN_PACKAGES] = updated.hiddenPackages.joinToString("|")
@@ -374,8 +383,9 @@ class LauncherPreferencesRepository(private val context: Context) {
         val favorites = prefs[Keys.FAVORITE_PACKAGES]?.let { raw ->
             if (raw.isBlank()) emptyList() else raw.split("|").filter { it.isNotBlank() }
         } ?: emptyList()
+        val defaultFavsSeeded = prefs[Keys.DEFAULT_FAVORITES_SEEDED] ?: favorites.isNotEmpty()
         val aiTools = prefs[Keys.AI_TOOL_SHORTCUTS]?.let { raw ->
-            if (raw.isBlank()) emptyList() else raw.split("|").filter { it.isNotBlank() }.take(4)
+            if (raw.isBlank()) emptyList() else raw.split("|").filter { it.isNotBlank() }.take(LauncherSettings.MAX_TOOL_SHORTCUTS)
         } ?: emptyList()
         val appOrder = prefs[Keys.CUSTOM_APP_ORDER]?.let { raw ->
             if (raw.isBlank()) emptyList() else raw.split("|").filter { it.isNotBlank() }
@@ -468,6 +478,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             autoCheckUpdatesOnStartup = prefs[Keys.AUTO_CHECK_UPDATES] ?: defaultSettings.autoCheckUpdatesOnStartup,
             ignoredUpdateTag = prefs[Keys.IGNORED_UPDATE_TAG] ?: defaultSettings.ignoredUpdateTag,
             favoritePackages = favorites,
+            defaultFavoritesSeeded = defaultFavsSeeded,
             aiToolShortcuts = aiTools,
             customAppOrder = appOrder,
             hiddenPackages = hidden,

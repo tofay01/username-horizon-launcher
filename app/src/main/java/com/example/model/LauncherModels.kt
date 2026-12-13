@@ -459,6 +459,7 @@ data class LauncherSettings(
     val autoCheckUpdatesOnStartup: Boolean = true,
     val ignoredUpdateTag: String = "",
     val favoritePackages: List<String> = emptyList(),
+    val defaultFavoritesSeeded: Boolean = false,
     val aiToolShortcuts: List<String> = emptyList(),
     val customAppOrder: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
@@ -542,6 +543,10 @@ data class LauncherSettings(
 
     fun effectiveCalendarCardAlpha(): Float =
         (if (calendarCardAlpha >= 0f) calendarCardAlpha else glassOpacity).coerceIn(0f, 0.95f)
+
+    companion object {
+        const val MAX_TOOL_SHORTCUTS = 6
+    }
 }
 
 enum class LauncherDestination {

@@ -691,19 +691,24 @@ class HomeScreenTilesTest {
     }
 
     @Test
-    fun homeScreen_aiToolsBarIsHorizontalAndCappedAtFour() {
+    fun homeScreen_toolsBarIsHorizontalAndCappedAtSix() {
         var launchedToolKey: String? = null
-        val fivePresets = listOf(
+        val extraApp = AppItem("com.test.toolbox", "File Explorer", "MainActivity", ColorDrawable(AndroidColor.CYAN))
+        val sevenShortcuts = listOf(
             "preset:chatgpt",
             "preset:gemini",
             "preset:claude",
             "preset:perplexity",
             "preset:deepseek",
+            "preset:copilot",
+            "app:${extraApp.packageName}",
         )
         val stateHolder = androidx.compose.runtime.mutableStateOf(
             LauncherUiState(
-                settings = LauncherSettings(aiToolShortcuts = fivePresets),
+                settings = LauncherSettings(aiToolShortcuts = sevenShortcuts),
                 destination = LauncherDestination.HOME,
+                allApps = listOf(extraApp),
+                visibleAppsOrdered = listOf(extraApp),
             )
         )
 
@@ -724,8 +729,9 @@ class HomeScreenTilesTest {
                     onSelectHdmiSource = {},
                     onStopAdhan = {},
                     onToggleAiTool = { key ->
-                        val current = stateHolder.value.settings.aiToolShortcuts.take(4).toMutableList()
-                        if (current.contains(key)) current.remove(key) else if (current.size < 4) current.add(key)
+                        val maxTools = LauncherSettings.MAX_TOOL_SHORTCUTS
+                        val current = stateHolder.value.settings.aiToolShortcuts.take(maxTools).toMutableList()
+                        if (current.contains(key)) current.remove(key) else if (current.size < maxTools) current.add(key)
                         stateHolder.value = stateHolder.value.copy(
                             settings = stateHolder.value.settings.copy(aiToolShortcuts = current)
                         )
@@ -739,24 +745,31 @@ class HomeScreenTilesTest {
         val greetingBounds = composeRule.onNodeWithTag("home_greeting_lang_header").fetchSemanticsNode().boundsInRoot
         val aiBarBounds = composeRule.onNodeWithTag("home_ai_tools_bar").fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "Expected AI bar (${aiBarBounds.left}) beside top-left greeting header (${greetingBounds.right})",
+            "Expected Tools bar (${aiBarBounds.left}) beside top-left greeting header (${greetingBounds.right})",
             aiBarBounds.left >= greetingBounds.right - 2f,
         )
 
-        // Verify horizontal arrangement & 4-item limit
+        // Verify horizontal arrangement & 6-item limit
         val firstBounds = composeRule.onNodeWithTag("ai_tool_item_preset:chatgpt").fetchSemanticsNode().boundsInRoot
         val secondBounds = composeRule.onNodeWithTag("ai_tool_item_preset:gemini").fetchSemanticsNode().boundsInRoot
         assertTrue("Expected horizontal ordering", secondBounds.left >= firstBounds.right)
-        composeRule.onNodeWithTag("ai_tool_item_preset:perplexity").assertIsDisplayed()
-        composeRule.onNodeWithTag("ai_tool_item_preset:deepseek").assertDoesNotExist()
+        composeRule.onNodeWithTag("ai_tool_item_preset:deepseek").assertExists()
+        composeRule.onNodeWithTag("ai_tool_item_preset:copilot").assertExists()
+        composeRule.onNodeWithTag("ai_tool_item_app:${extraApp.packageName}").assertDoesNotExist()
 
         composeRule.onNodeWithTag("ai_tool_item_preset:gemini").performClick()
         assertEquals("preset:gemini", launchedToolKey)
 
-        // Open picker dialog via '+' button
+        // Open picker dialog via '+' button: installed apps listed BEFORE presets
         composeRule.onNodeWithTag("ai_bar_add_btn").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("ai_tools_picker_dialog").assertIsDisplayed()
+        val installedRowBounds = composeRule.onNodeWithTag("ai_picker_item_app_${extraApp.packageName}").fetchSemanticsNode().boundsInRoot
+        val presetRowBounds = composeRule.onNodeWithTag("ai_picker_item_preset:chatgpt").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected installed tool apps (${installedRowBounds.top}) above presets (${presetRowBounds.top})",
+            installedRowBounds.bottom <= presetRowBounds.top + 2f,
+        )
         composeRule.onNodeWithTag("ai_picker_item_preset:gemini").performClick()
         composeRule.waitForIdle()
         assertTrue(!stateHolder.value.settings.aiToolShortcuts.contains("preset:gemini"))
@@ -2547,6 +2560,64 @@ class HomeScreenTilesTest {
         assertEquals(-1f, reset.topBarBgAlpha, 0.001f)
         assertEquals(0L, reset.wallpaperBgColorHex)
         assertEquals(0.25f, reset.wallpaperDimAlpha, 0.001f)
+    }
+
+    @Test
+    fun defaultFavorites_resolvesYoutubeNetflixPlayStoreCalendar_allowsEditingAndOpensCalendar() {
+        val sampleApps = listOf(
+            AppItem("com.android.vending", "Google Play Store", "MainActivity", ColorDrawable(AndroidColor.GREEN)),
+            AppItem("com.netflix.ninja", "Netflix", "MainActivity", ColorDrawable(AndroidColor.RED)),
+            AppItem("com.google.android.youtube.tv", "YouTube", "MainActivity", ColorDrawable(AndroidColor.RED)),
+            AppItem("com.test.other", "VLC", "MainActivity", ColorDrawable(AndroidColor.BLUE)),
+        )
+        val resolved = com.example.data.InstalledAppsRepository.resolveDefaultFavoritePackages(sampleApps)
+        assertEquals(
+            listOf(
+                "com.google.android.youtube.tv",
+                "com.netflix.ninja",
+                "com.android.vending",
+                com.example.data.InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE,
+            ),
+            resolved,
+        )
+
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val vm = com.example.ui.LauncherViewModel(app)
+        val calendarItem = com.example.data.InstalledAppsRepository.createCalendarShortcutItem(LauncherLanguage.AR)
+        assertEquals("الرزنامة", calendarItem.label)
+        vm.launchApp(calendarItem)
+        composeRule.waitUntil(3_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.uiState.value.destination == LauncherDestination.CALENDAR_DETAIL
+        }
+        assertEquals(LauncherDestination.CALENDAR_DETAIL, vm.uiState.value.destination)
+
+        // Also launching Calendar via top tools bar opens CALENDAR_DETAIL
+        vm.navigateTo(LauncherDestination.HOME)
+        composeRule.waitUntil(3_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.uiState.value.destination == LauncherDestination.HOME
+        }
+        vm.launchAiTool("app:${com.example.data.InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE}")
+        composeRule.waitUntil(3_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.uiState.value.destination == LauncherDestination.CALENDAR_DETAIL
+        }
+        assertEquals(LauncherDestination.CALENDAR_DETAIL, vm.uiState.value.destination)
+
+        // Adding/removing favorites sets defaultFavoritesSeeded = true so user edits are respected
+        vm.toggleFavorite("com.test.other")
+        composeRule.waitUntil(3_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.uiState.value.settings.defaultFavoritesSeeded &&
+                vm.uiState.value.settings.favoritePackages.contains("com.test.other")
+        }
+        vm.toggleFavorite("com.test.other")
+        composeRule.waitUntil(3_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            vm.uiState.value.settings.defaultFavoritesSeeded &&
+                !vm.uiState.value.settings.favoritePackages.contains("com.test.other")
+        }
     }
 
 }

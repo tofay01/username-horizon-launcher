@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,14 +65,21 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.InstalledAppsRepository
 import com.example.model.AppItem
 import com.example.model.LauncherSettings
 import com.example.ui.icons.Apps
+import com.example.ui.screens.HorizonCalendarHelper
 import com.example.ui.theme.DeepSpaceBlack
 import com.example.ui.theme.EmeraldGlow
 import com.example.ui.theme.PureWhite
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
 
 internal data class AppIconVisual(
     val bitmap: ImageBitmap?,
@@ -212,7 +220,11 @@ fun AppLibraryTileCard(
             cacheKey = "${app.packageName}:${app.banner != null}",
         )
     }
-    val ambient = visual.ambientColor
+    val ambient = if (app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+        Color(0xFFEF4444)
+    } else {
+        visual.ambientColor
+    }
     val isBanner = app.banner != null
     val animEnabled = settings.animationsEnabled
 
@@ -411,7 +423,12 @@ fun AppLibraryTileCard(
                                 ),
                         ) {
                             val bmp = visual.bitmap
-                            if (bmp != null) {
+                            if (app.packageName == InstalledAppsRepository.VIRTUAL_CALENDAR_PACKAGE) {
+                                CalendarShortcutBadge(
+                                    settings = settings,
+                                    size = iconSize,
+                                )
+                            } else if (bmp != null) {
                                 Image(
                                     bitmap = bmp,
                                     contentDescription = app.label,
@@ -486,6 +503,70 @@ fun AppLibraryTileCard(
                     enhancedContrast = true,
                     textAlign = TextAlign.Center,
                     color = if (highlighted) PureWhite else PureWhite.copy(alpha = 0.92f),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CalendarShortcutBadge(
+    settings: LauncherSettings,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val locale = HorizonCalendarHelper.localeFor(settings.language)
+    val nowMillis = System.currentTimeMillis()
+    val dayBucket = remember(settings.language.code, settings.timezoneId, nowMillis / 60000L) {
+        val tz = runCatching { TimeZone.getTimeZone(settings.timezoneId) }.getOrElse { TimeZone.getDefault() }
+        val cal = Calendar.getInstance(tz, locale).apply { timeInMillis = nowMillis }
+        val day = cal.get(Calendar.DAY_OF_MONTH).toString()
+        val monthShort = runCatching {
+            SimpleDateFormat("MMM", locale).apply { timeZone = tz }.format(Date(nowMillis))
+                .replace(".", "")
+                .uppercase(locale)
+                .take(4)
+        }.getOrDefault("CAL")
+        day to monthShort
+    }
+    val corner = (size * 0.24f).coerceAtLeast(6.dp)
+    Surface(
+        shape = RoundedCornerShape(corner),
+        color = Color(0xFFF8FAFC),
+        shadowElevation = 2.dp,
+        modifier = modifier.size(size),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.36f)
+                    .background(Color(0xFFDC2626)),
+            ) {
+                Text(
+                    text = dayBucket.second,
+                    color = PureWhite,
+                    fontSize = (size.value * 0.22f).coerceIn(7f, 12f).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.64f),
+            ) {
+                Text(
+                    text = dayBucket.first,
+                    color = Color(0xFF0F172A),
+                    fontSize = (size.value * 0.44f).coerceIn(11f, 22f).sp,
+                    fontWeight = FontWeight.Black,
                     maxLines = 1,
                 )
             }
